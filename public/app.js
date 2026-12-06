@@ -462,15 +462,6 @@ const Api = {
     saveDb(db);
     return { ok: true, trip: publicTrip(db, existing) };
   },
-  async adminUpdateTripDescription({ token: tok, tripId, description }) {
-    if (REMOTE) return callRemote("adminupdatetripdescription", { token: tok, tripId, description });
-    const db = requireAdmin(dbOrThrow(tok));
-    const trip = db.trips.find((t) => t.id === tripId);
-    if (!trip) throw new Error("Viagem não encontrada.");
-    trip.description = String(description || "").slice(0, 2000);
-    saveDb(db);
-    return { ok: true, trip: publicTrip(db, trip) };
-  },
   async adminDeleteTrip({ token: tok, tripId }) {
     if (REMOTE) return callRemote("admindeletetrip", { token: tok, tripId });
     const db = requireAdmin(dbOrThrow(tok));
@@ -1015,7 +1006,6 @@ async function renderAdmin() {
           <div class="row-actions">
             <button type="button" class="btn small" data-passengers="${t.id}">Ver clientes da viagem</button>
             <button type="button" class="btn small secondary" data-edit="${t.id}">Editar viagem</button>
-            <button type="button" class="btn small secondary" data-desc="${t.id}">Editar descrição</button>
             <button type="button" class="btn small danger" data-delete="${t.id}">Excluir viagem</button>
             <button type="button" class="btn small secondary" data-cancel-trip="${t.id}">Cancelar viagem</button>
           </div>
@@ -1055,7 +1045,13 @@ async function renderAdmin() {
   app.querySelectorAll("[data-detail]").forEach((b) => b.addEventListener("click", () => { adminDetail = { kind: b.dataset.detail }; render(); }));
 
   if (adminTab === "viagens" && !adminDetail) {
-    $("#newTripBtn").addEventListener("click", () => renderTripForm(null));
+    // Abrir o formulário de edição: se algo falhar (ex.: não conseguir
+    // carregar as viagens), mostra o erro em vez de não acontecer nada.
+    const openTripForm = (editTripId) => renderTripForm(editTripId).catch((err) => {
+      const m = $("#adminMsg");
+      if (m) m.innerHTML = alertHtml(err.message);
+    });
+    $("#newTripBtn").addEventListener("click", () => openTripForm(null));
     $("#exampleTripBtn").addEventListener("click", async () => {
       try {
         await Api.adminCreateTrip({
@@ -1066,8 +1062,7 @@ async function renderAdmin() {
       } catch (err) { $("#adminMsg").innerHTML = alertHtml(err.message); }
     });
     app.querySelectorAll("[data-passengers]").forEach((b) => b.addEventListener("click", () => { adminDetail = { kind: "passengers", tripId: b.dataset.passengers }; render(); }));
-    app.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => renderTripForm(b.dataset.edit)));
-    app.querySelectorAll("[data-desc]").forEach((b) => b.addEventListener("click", () => renderDescForm(b.dataset.desc)));
+    app.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openTripForm(b.dataset.edit)));
     app.querySelectorAll("[data-delete]").forEach((b) => b.addEventListener("click", async () => {
       if (!confirm("Excluir esta viagem de vez? Essa ação não pode ser desfeita.")) return;
       if (!confirm("Confirmar a exclusão da viagem?")) return;
@@ -1268,6 +1263,12 @@ async function renderTripForm(editTripId) {
       <br><button type="submit" class="btn">${t ? "Salvar alterações" : "Criar viagem"}</button>
       <button type="button" class="btn secondary" id="cancelTripForm">Cancelar</button>
     </form>`;
+  // O formulário nasce no topo da aba Viagens (#tripFormSlot), antes dos
+  // cartões — sem rolar até ele, quem toca em "Editar viagem" estando
+  // lá embaixo no cartão não vê nada mudar na tela. Rola até o formulário.
+  if (typeof slot.scrollIntoView === "function") {
+    try { slot.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
+  }
   $("#cancelTripForm").addEventListener("click", () => render());
   // Portfólio: mostra as fotos já adicionadas, com botão de remover.
   function updatePhotoList() {
@@ -1311,31 +1312,6 @@ async function renderTripForm(editTripId) {
       adminTab = "viagens";
       render();
     } catch (err) { $("#tripFormMsg").innerHTML = alertHtml(err.message); }
-  });
-}
-
-async function renderDescForm(tripId) {
-  const s = getSession();
-  const ov = await Api.adminOverview({ token: s.adminToken });
-  const t = ov.trips.find((x) => x.id === tripId);
-  const slot = $("#tripFormSlot");
-  if (!slot || !t) return;
-  slot.innerHTML = `
-    <form id="descForm" class="card">
-      <h2>Descrição — ${esc(t.origin)} → ${esc(t.destination)}</h2>
-      <div id="descMsg"></div>
-      <label for="dText">Descrição e observações da viagem — como vai ser</label>
-      <textarea id="dText" rows="5" maxlength="2000">${esc(t.description || "")}</textarea>
-      <button type="submit" class="btn">Salvar descrição</button>
-      <button type="button" class="btn secondary" id="cancelDesc">Cancelar</button>
-    </form>`;
-  $("#cancelDesc").addEventListener("click", () => render());
-  $("#descForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await Api.adminUpdateTripDescription({ token: s.adminToken, tripId, description: $("#dText").value });
-      render();
-    } catch (err) { $("#descMsg").innerHTML = alertHtml(err.message); }
   });
 }
 
