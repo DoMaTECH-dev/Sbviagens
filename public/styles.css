@@ -69,6 +69,10 @@ p { color: #33475b; }
 .btn.orange { background: var(--accent-2); box-shadow: 0 4px 14px rgba(232, 89, 12, 0.35); }
 .btn.small { padding: 11px 18px; margin: 0; }
 .btn.orange:hover { box-shadow: 0 8px 20px rgba(232, 89, 12, 0.4); }
+.btn.back { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: var(--accent); border: 1.5px solid #d7e0e4; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.08); padding: 10px 18px; margin: 0 0 14px; font-size: 15px; }
+.btn.back:hover { border-color: var(--accent); box-shadow: 0 6px 16px rgba(15, 61, 74, 0.14); }
+.btn.back .back-arrow { font-size: 16px; line-height: 1; }
+.btn.back.small { padding: 9px 16px; font-size: 14px; margin: 0; }
 .hl { color: var(--accent-2); }
 .seal { display: inline-block; padding: 5px 14px; border-radius: 999px; border: 1.5px solid var(--accent-2); color: var(--accent-2); font-size: 13px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; background: #fff7f1; }
 .card.trip { box-shadow: 0 6px 24px rgba(15, 61, 74, 0.12); transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }

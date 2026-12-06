@@ -693,7 +693,7 @@ async function renderTripDetail(tripId) {
     ? `<span class="badge confirmada">Viagem confirmada</span>`
     : `<span class="badge formando">Formando grupo — faltam ${t.peopleNeeded} pessoas</span>`;
   app.innerHTML = `
-    <button type="button" class="linklike" data-go="home">← Voltar para as viagens</button>
+    <button type="button" class="btn back" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar para as viagens</button>
     <h1>${esc(t.origin)} → ${esc(t.destination)}</h1>
     ${t.imageUrl ? `<img class="trip-photo large" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">`
       : `<div class="trip-banner large" role="img" aria-label="Foto de ${esc(t.destination)}"><span>${esc(t.destination)}</span></div>`}
@@ -800,7 +800,7 @@ async function renderBooking(tripId) {
     }
   }
   app.innerHTML = `
-    <button type="button" class="linklike" data-back>← Voltar para a viagem</button>
+    <button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para a viagem</button>
     <h1>Reservar: ${esc(t.origin)} → ${esc(t.destination)}</h1>
     <p class="muted">${fmtDate(t.date)} · ${esc(t.departTime)} · ${money(t.priceCents)}</p>
     ${t.description ? `<h2>Como vai ser a viagem</h2><p>${esc(t.description).replace(/\n/g, "<br>")}</p>` : ""}
@@ -856,7 +856,7 @@ async function renderBooking(tripId) {
         </div>
         <p class="muted">Acompanhe o grupo e sua reserva em “Minhas viagens”.</p>
         <button type="button" class="btn" id="goMine">Ver minhas viagens</button>
-        <button type="button" class="btn secondary" id="goHome">Voltar para as viagens</button>`;
+        <button type="button" class="btn back" id="goHome"><span class="back-arrow" aria-hidden="true">←</span> Voltar para as viagens</button>`;
       $("#goMine").addEventListener("click", () => go({ name: "mine" }));
       $("#goHome").addEventListener("click", () => go({ name: "home" }));
     } catch (err) { box.innerHTML = alertHtml(err.message); }
@@ -975,13 +975,13 @@ async function renderAdmin() {
   }
 
   app.innerHTML = `
-    <button type="button" class="linklike" data-go="home">← Voltar ao site</button>
+    <button type="button" class="btn back" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar ao site</button>
     <h1>Painel de administração</h1>
     ${(ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE)
       ? `<p class="alert info">⚠️ Acesso livre para teste — o login do painel está desativado temporariamente. Qualquer pessoa que abrir o site entra aqui. Reative o login antes do uso real.</p>`
       : `<p class="muted">Logado como ${esc(adminEmail || "")}</p>`}
     <button type="button" class="btn secondary small" id="adminLogoutBtn">Sair do painel</button>
-    ${adminDetail ? `<button type="button" class="btn secondary small" id="backAdminBtn">← Voltar</button>` : ""}
+    ${adminDetail ? `<button type="button" class="btn back small" id="backAdminBtn"><span class="back-arrow" aria-hidden="true">←</span> Voltar</button>` : ""}
     <div class="tabs">
       <button type="button" class="tab ${adminTab === "resumo" && !adminDetail ? "active" : ""}" data-tab="resumo">Resumo</button>
       <button type="button" class="tab ${adminTab === "viagens" && !adminDetail ? "active" : ""}" data-tab="viagens">Viagens</button>
