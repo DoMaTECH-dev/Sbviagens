@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// MODELO de regras do Firestore para o SB Viagens.
+// Adapte antes de publicar: o jeito de reconhecer o admin depende de
+// como o app recriado guarda esse papel (ex.: campo role == "admin"
+// no documento do usuário, ou um e-mail de admin verificado).
+// Nunca deixe escrita aberta para qualquer pessoa.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Viagens: qualquer pessoa pode ler o catálogo;
+    // só o admin pode criar, editar ou excluir.
+    match /trips/{tripId} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    // Reservas: a conta logada lê e cria as próprias reservas.
+    // Só o admin pode mudar o status de pagamento.
+    match /bookings/{bookingId} {
+      allow read: if request.auth != null
+        && (resource.data.accountId == request.auth.uid
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin");
+      allow create: if request.auth != null
+        && request.resource.data.accountId == request.auth.uid;
+      allow update: if request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+      allow delete: if false;
+    }
+
+    // Contas/usuários: cada um só lê e edita o próprio documento.
+    // O admin lê todos (para a aba Viajantes do painel).
+    match /users/{userId} {
+      allow read: if request.auth != null
+        && (request.auth.uid == userId
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin");
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
