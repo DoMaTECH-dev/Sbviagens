@@ -1,6 +1,7 @@
-/* SB Viagens — visual. Fundo branco em todo o app. */
+/* SB Viagens — visual. Fundo azul bem clarinho com desenho de van/ônibus;
+   cartões brancos por cima. */
 :root {
-  --bg: #ffffff;
+  --bg: #eef6fb;
   --surface: #ffffff;
   --surface-muted: #f4f7f8;
   --text: #16262e;
@@ -20,7 +21,13 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  background: var(--bg);
+  background-color: var(--bg);
+  /* Padrão sutil e repetido de vanzinha/ônibus em desenho, bem clarinho:
+     traço azul bem suave, opacidade baixa, espaçado — não briga com os
+     cartões brancos. Dois desenhos por ladrilho, em diagonal. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180' viewBox='0 0 240 180'%3E%3Cg fill='none' stroke='%23a8cfe6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' opacity='0.55'%3E%3Crect x='18' y='38' width='92' height='42' rx='12'/%3E%3Cpath d='M18 58h92M42 38v42M66 38v42'/%3E%3Ccircle cx='40' cy='84' r='7' fill='%23a8cfe6' stroke='none'/%3E%3Ccircle cx='88' cy='84' r='7' fill='%23a8cfe6' stroke='none'/%3E%3C/g%3E%3Cg fill='none' stroke='%23bcdcf0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' opacity='0.5'%3E%3Cpath d='M138 118h56a10 10 0 0 1 10 10v14h-76v-14a10 10 0 0 1 10-10z'/%3E%3Cpath d='M138 132h76M158 118v24M178 118v24'/%3E%3Ccircle cx='156' cy='146' r='6' fill='%23bcdcf0' stroke='none'/%3E%3Ccircle cx='188' cy='146' r='6' fill='%23bcdcf0' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 240px 180px;
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
@@ -38,7 +45,7 @@ img { max-width: 100%; display: block; }
 .logo-block { display: flex; flex-direction: column; line-height: 1.1; text-decoration: none; flex-shrink: 0; min-width: 0; }
 .logo { font-size: 28px; font-weight: 800; color: var(--text); text-decoration: none; white-space: nowrap; }
 .logo span { color: var(--accent-2); }
-.tagline { letter-spacing: 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+.tagline { margin-top: 5px; letter-spacing: 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
 .topnav { margin-left: auto; display: flex; align-items: center; gap: 20px; flex-wrap: nowrap; flex-shrink: 0; }
 .nav-link { background: none; border: none; padding: 8px 2px; color: var(--text); font-weight: 600; white-space: nowrap; }
 .nav-link.active { color: var(--accent-2); }
@@ -86,18 +93,33 @@ p { color: #33475b; }
 .card.clickable { cursor: pointer; }
 .card.clickable:hover { border-color: var(--accent); }
 .card h2, .card h3 { margin-top: 0; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
-.stat { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--surface); box-shadow: var(--shadow); cursor: pointer; text-align: left; }
+.grid { display: flex; flex-direction: column; gap: 20px; }
+/* Lista de viagens: sempre uma coluna — no computador e no celular — um
+   cartão retangular embaixo do outro, com a imagem bem grande. */
+.trip-list { display: flex; flex-direction: column; gap: 22px; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.stat { border: 1px solid var(--border); border-radius: var(--radius); padding: 26px 22px; background: var(--surface); box-shadow: var(--shadow); cursor: pointer; text-align: left; }
 .stat:hover { border-color: var(--accent); }
-.stat .num { font-size: 30px; font-weight: 800; color: var(--accent); line-height: 1.1; }
-.stat .lbl { color: var(--muted); font-size: 14px; }
+.stat .num { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1.1; }
+.stat .lbl { color: var(--muted); font-size: 16px; font-weight: 600; }
+/* Receita: retângulo largo, embaixo de todos os cartões do Resumo, valor bem grande. */
+.stat.revenue-stat { display: block; width: 100%; margin: 16px 0 0; padding: 28px 26px; }
+.stat.revenue-stat .lbl { display: block; margin-bottom: 6px; }
+.stat.revenue-stat .num { display: block; font-size: 48px; color: var(--accent-2); }
+.admin-exit { margin: 28px 0 8px; }
+.admin-exit .btn { width: 100%; margin: 0; }
+@media (max-width: 480px) {
+  .stat { padding: 20px 16px; }
+  .stat .num { font-size: 34px; }
+  .stat.revenue-stat { padding: 22px 18px; }
+  .stat.revenue-stat .num { font-size: 38px; }
+}
 
-.trip-photo { width: 100%; height: 190px; object-fit: cover; border-radius: 12px; background: var(--surface-muted); }
-.trip-photo.large { height: 280px; }
+.trip-photo { width: 100%; height: 300px; object-fit: cover; border-radius: 12px; background: var(--surface-muted); }
+.trip-photo.large { height: 340px; }
 /* Banner do cartão quando a viagem não tem foto: gradiente com o destino. */
-.trip-banner { width: 100%; height: 190px; border-radius: 12px; display: flex; align-items: flex-end; padding: 16px; background: linear-gradient(135deg, #0f3d4a 0%, #17617a 55%, #e8590c 130%); color: #fff; }
-.trip-banner.large { height: 280px; }
+.trip-banner { width: 100%; height: 300px; border-radius: 12px; display: flex; align-items: flex-end; padding: 20px; background: linear-gradient(135deg, #0f3d4a 0%, #17617a 55%, #e8590c 130%); color: #fff; }
+.trip-banner.large { height: 340px; }
 .trip-banner span { font-size: 26px; font-weight: 800; line-height: 1.15; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
 .trip-date { margin: 14px 0 2px; }
 .trip-date-day { display: block; color: var(--accent-2); font-size: 14px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
@@ -142,5 +164,23 @@ th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spa
 .footer .linklike { font-size: 14px; }
 
 .photo-preview { max-width: 100%; border-radius: 12px; margin-top: 8px; }
+/* Portfólio de fotos da viagem (tela da viagem): foto grande + miniaturas. */
+.gallery { margin: 8px 0 4px; }
+.gallery-main { width: 100%; height: 340px; object-fit: cover; border-radius: 12px; background: var(--surface-muted); }
+.gallery-thumbs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.gallery-thumb { border: 2px solid transparent; border-radius: 10px; padding: 0; background: none; overflow: hidden; width: 96px; height: 68px; }
+.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-thumb.active { border-color: var(--accent-2); }
+/* Lista de fotos no formulário do painel (adicionar/remover do portfólio). */
+.photo-list { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.photo-item { position: relative; width: 120px; }
+.photo-item img { width: 120px; height: 84px; object-fit: cover; border-radius: 10px; display: block; }
+.photo-item .cover-tag { position: absolute; left: 6px; top: 6px; background: var(--accent-2); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+.photo-item button { margin-top: 6px; width: 100%; }
+@media (max-width: 560px) {
+  .trip-photo, .trip-banner { height: 220px; }
+  .trip-photo.large, .trip-banner.large, .gallery-main { height: 260px; }
+  .gallery-thumb { width: 76px; height: 56px; }
+}
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } h1 { font-size: 25px; } }

@@ -198,9 +198,18 @@ function tripStats(db, trip) {
 function tripWithStats(db, trip) {
   return { ...trip, ...tripStats(db, trip) };
 }
+/* Portfólio de fotos da viagem: lista de fotos; a foto única antiga
+   (imageUrl) vira a primeira foto do portfólio. Sem foto, lista vazia
+   e o cartão mostra o banner em gradiente com o destino. */
+function tripPhotos(t) {
+  const list = Array.isArray(t.photos) ? t.photos.filter((p) => typeof p === "string" && p.trim()) : [];
+  if (list.length) return list;
+  return t.imageUrl ? [t.imageUrl] : [];
+}
 function publicTrip(db, trip) {
   const t = tripWithStats(db, trip);
-  return { ...t, imageUrl: t.imageUrl || null };
+  const photos = tripPhotos(t);
+  return { ...t, photos, imageUrl: photos[0] || null };
 }
 
 /* ------------------------------ API (mesmas 22 ações) ------------------------------ */
@@ -534,7 +543,9 @@ function validateTripInput(input, isNew) {
   t.amenities = Array.isArray(t.amenities) ? t.amenities.filter(Boolean).slice(0, 8).map((a) => String(a).slice(0, 40)) : [];
   t.arriveTime = String(t.arriveTime || "").trim();
   t.arriveNextDay = !!t.arriveNextDay;
-  t.imageUrl = t.imageUrl || null;
+  t.photos = Array.isArray(t.photos) ? t.photos.filter((p) => typeof p === "string" && p.trim()).slice(0, 12) : [];
+  t.imageUrl = t.photos[0] || t.imageUrl || null;
+  if (t.photos.length === 0 && t.imageUrl) t.photos = [t.imageUrl];
   // A chegada é sempre recalculada a partir da saída + duração, para a
   // edição (mudar a saída ou a duração) nunca deixar uma chegada velha.
   {
@@ -578,11 +589,12 @@ let meAccount = null;
 let adminAuthed = false;
 let adminEmail = null;
 let selectedSeat = null;
+let galleryIndex = 0;
 let detailTrip = null;
 let adminTab = "resumo";
 let adminDetail = null; // {kind:'trips'|'bookings'|'people'|'revenue'|'passengers', tripId?}
 let adminShowTestLogin = false; // mostra o login (com o login de teste) antes de o dono criar o acesso
-let tripFormPhoto = null;
+let tripFormPhotos = []; // portfólio de fotos do formulário (a 1ª é a capa)
 
 function go(r) { route = r; selectedSeat = null; render(); window.scrollTo(0, 0); }
 function alertHtml(msg, kind) {
@@ -673,7 +685,7 @@ async function renderHome(msg) {
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
       <p>As viagens aparecem aqui quando o dono cadastra no painel de administração. Se você é o dono, entre em <strong>Administração</strong> no rodapé e crie a primeira viagem única.</p></div>`
       : `<h2>Próximas viagens — ${trips.length} ${trips.length === 1 ? "viagem" : "viagens"}</h2>
-      <div class="grid">${trips.map(tripCard).join("")}</div>`}
+      <div class="trip-list">${trips.map(tripCard).join("")}</div>`}
     `;
   app.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", () => go({ name: "trip", tripId: el.dataset.trip })));
   app.querySelectorAll("[data-reserve]").forEach((b) => b.addEventListener("click", (e) => {
@@ -692,11 +704,20 @@ async function renderTripDetail(tripId) {
   const badge = t.groupStatus === "confirmada"
     ? `<span class="badge confirmada">Viagem confirmada</span>`
     : `<span class="badge formando">Formando grupo — faltam ${t.peopleNeeded} pessoas</span>`;
+  galleryIndex = 0;
+  const photos = tripPhotos(t);
+  const galleryHtml = photos.length > 1
+    ? `<div class="gallery">
+        <img class="gallery-main" id="galleryMain" src="${photos[0]}" alt="Foto de ${esc(t.destination)}">
+        <div class="gallery-thumbs">${photos.map((p, i) => `<button type="button" class="gallery-thumb ${i === 0 ? "active" : ""}" data-photo="${i}" aria-label="Ver foto ${i + 1}"><img src="${p}" alt="Foto ${i + 1} de ${esc(t.destination)}"></button>`).join("")}</div>
+      </div>`
+    : photos.length === 1
+      ? `<img class="trip-photo large" src="${photos[0]}" alt="Foto de ${esc(t.destination)}">`
+      : `<div class="trip-banner large" role="img" aria-label="Foto de ${esc(t.destination)}"><span>${esc(t.destination)}</span></div>`;
   app.innerHTML = `
     <button type="button" class="btn back" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar para as viagens</button>
     <h1>${esc(t.origin)} → ${esc(t.destination)}</h1>
-    ${t.imageUrl ? `<img class="trip-photo large" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">`
-      : `<div class="trip-banner large" role="img" aria-label="Foto de ${esc(t.destination)}"><span>${esc(t.destination)}</span></div>`}
+    ${galleryHtml}
     <p class="muted">${fmtWeekdayDate(t.date)} · ${esc(t.departTime)}${t.arriveTime ? " → " + esc(t.arriveTime) + (t.arriveNextDay ? " (+1 dia)" : "") : ""} · Duração ${fmtDuration(t.durationMinutes)} · ${esc(t.busClass)} · ${t.totalSeats} assentos</p>
     <p>${badge}</p>
     <h2>Como vai ser a viagem</h2>
@@ -710,6 +731,13 @@ async function renderTripDetail(tripId) {
     <p class="muted">Pagamento em modo de teste (Pix ou cartão simulados).</p>
     <button type="button" class="btn" id="reserveBtn">Reservar minha vaga</button>`;
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
+  // Portfólio: tocar numa miniatura troca a foto grande.
+  app.querySelectorAll("[data-photo]").forEach((thumb) => thumb.addEventListener("click", () => {
+    galleryIndex = Number(thumb.dataset.photo);
+    const main = $("#galleryMain");
+    if (main) main.src = photos[galleryIndex];
+    app.querySelectorAll("[data-photo]").forEach((x) => x.classList.toggle("active", x === thumb));
+  }));
   $("#reserveBtn").addEventListener("click", () => {
     if (!meAccount) { go({ name: "auth", mode: "login", msg: "Faça login ou crie sua conta para reservar." }); return; }
     go({ name: "booking", tripId: t.id });
@@ -943,8 +971,8 @@ async function renderAdmin() {
         <button type="button" class="stat" data-detail="bookings"><span class="num">${stats.confirmedBookings}</span><br><span class="lbl">Reservas confirmadas</span></button>
         <button type="button" class="stat" data-detail="people"><span class="num">${stats.confirmedPeople}</span><br><span class="lbl">Pessoas confirmadas</span></button>
         <button type="button" class="stat" data-detail="travelers"><span class="num">${stats.travelers}</span><br><span class="lbl">Viajantes cadastrados</span></button>
-        <button type="button" class="stat" data-detail="revenue"><span class="num">${money(stats.revenueCents)}</span><br><span class="lbl">Receita (teste)</span></button>
       </div>
+      <button type="button" class="stat revenue-stat" data-detail="revenue"><span class="lbl">Receita (teste)</span><span class="num">${money(stats.revenueCents)}</span></button>
       <p class="muted">Cada viagem só acontece quando o grupo fecha o mínimo de pessoas. Acompanhe o andamento de cada grupo na aba Viagens. Toque num cartão para abrir as informações.</p>`;
   } else if (adminTab === "viagens") {
     body = `
@@ -980,14 +1008,14 @@ async function renderAdmin() {
     ${(ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE)
       ? `<p class="alert info">⚠️ Acesso livre para teste — o login do painel está desativado temporariamente. Qualquer pessoa que abrir o site entra aqui. Reative o login antes do uso real.</p>`
       : `<p class="muted">Logado como ${esc(adminEmail || "")}</p>`}
-    <button type="button" class="btn secondary small" id="adminLogoutBtn">Sair do painel</button>
     ${adminDetail ? `<button type="button" class="btn back small" id="backAdminBtn"><span class="back-arrow" aria-hidden="true">←</span> Voltar</button>` : ""}
     <div class="tabs">
       <button type="button" class="tab ${adminTab === "resumo" && !adminDetail ? "active" : ""}" data-tab="resumo">Resumo</button>
       <button type="button" class="tab ${adminTab === "viagens" && !adminDetail ? "active" : ""}" data-tab="viagens">Viagens</button>
       <button type="button" class="tab ${adminTab === "viajantes" && !adminDetail ? "active" : ""}" data-tab="viajantes">Viajantes</button>
     </div>
-    <div id="adminBody">${body}</div>`;
+    <div id="adminBody">${body}</div>
+    <div class="admin-exit"><button type="button" class="btn secondary" id="adminLogoutBtn">Sair do painel</button></div>`;
 
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
   $("#adminLogoutBtn").addEventListener("click", async () => {
@@ -1176,7 +1204,7 @@ async function renderTripForm(editTripId) {
   const s = getSession();
   const ov = await Api.adminOverview({ token: s.adminToken });
   const t = editTripId ? ov.trips.find((x) => x.id === editTripId) : null;
-  tripFormPhoto = t ? t.imageUrl : null;
+  tripFormPhotos = t ? tripPhotos(t) : [];
   const slot = $("#tripFormSlot");
   if (!slot) return;
   slot.innerHTML = `
@@ -1206,24 +1234,39 @@ async function renderTripForm(editTripId) {
       <textarea id="tAmenities" rows="3" placeholder="Ar-condicionado&#10;Poltronas reclináveis&#10;Wi-Fi">${esc(t && t.amenities ? t.amenities.join("\n") : "")}</textarea>
       <label for="tDesc">Descrição e observações da viagem — como vai ser</label>
       <textarea id="tDesc" rows="4" maxlength="2000" placeholder="Conte como vai ser a viagem: embarque, paradas, o que está incluído...">${esc(t ? t.description || "" : "")}</textarea>
-      <label for="tPhoto">Foto da viagem (JPG, PNG ou WebP, até 6 MB)</label>
-      <input id="tPhoto" type="file" accept="image/jpeg,image/png,image/webp">
-      ${tripFormPhoto ? `<img class="photo-preview" src="${tripFormPhoto}" alt="Foto atual da viagem"><br><button type="button" class="btn small secondary" id="removePhotoBtn">Remover foto</button>` : ""}
+      <label for="tPhoto">Fotos da viagem (portfólio) — adicione várias fotos</label>
+      <input id="tPhoto" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      <p class="small muted">Fotos JPG, PNG ou WebP, até 6 MB cada. A primeira foto é a capa da viagem (a que aparece no cartão). Toque em “Remover” para tirar uma foto do portfólio.</p>
+      <div id="photoList" class="photo-list"></div>
+      <label for="tPhotoUrl">Ou adicione uma foto por link (URL)</label>
+      <div style="display:flex;gap:8px"><input id="tPhotoUrl" type="url" placeholder="https://..."><button type="button" class="btn small secondary" id="addPhotoUrlBtn" style="margin:0;white-space:nowrap">Adicionar</button></div>
       <br><button type="submit" class="btn">${t ? "Salvar alterações" : "Criar viagem"}</button>
       <button type="button" class="btn secondary" id="cancelTripForm">Cancelar</button>
     </form>`;
   $("#cancelTripForm").addEventListener("click", () => render());
-  const rm = $("#removePhotoBtn");
-  if (rm) rm.addEventListener("click", () => { tripFormPhoto = null; renderTripForm(editTripId); });
+  // Portfólio: mostra as fotos já adicionadas, com botão de remover.
+  function updatePhotoList() {
+    const list = $("#photoList");
+    if (!list) return;
+    list.innerHTML = tripFormPhotos.map((p, i) => `<div class="photo-item"><img src="${p}" alt="Foto ${i + 1} da viagem">${i === 0 ? `<span class="cover-tag">Capa</span>` : ""}<button type="button" class="btn small secondary" data-remove-photo="${i}">Remover</button></div>`).join("");
+    list.querySelectorAll("[data-remove-photo]").forEach((b) => b.addEventListener("click", () => { tripFormPhotos.splice(Number(b.dataset.removePhoto), 1); updatePhotoList(); }));
+  }
+  updatePhotoList();
   $("#tPhoto").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      tripFormPhoto = await processPhoto(file);
-      const prev = slot.querySelector(".photo-preview");
-      if (prev) prev.src = tripFormPhoto;
-      else { const img = document.createElement("img"); img.className = "photo-preview"; img.src = tripFormPhoto; img.alt = "Prévia da foto"; $("#tPhoto").after(img); }
-    } catch (err) { $("#tripFormMsg").innerHTML = alertHtml(err.message); }
+    const files = Array.from(e.target.files || []);
+    for (const file of files) {
+      try { const data = await processPhoto(file); if (data) tripFormPhotos.push(data); }
+      catch (err) { $("#tripFormMsg").innerHTML = alertHtml(err.message); }
+    }
+    e.target.value = "";
+    updatePhotoList();
+  });
+  $("#addPhotoUrlBtn").addEventListener("click", () => {
+    const url = $("#tPhotoUrl").value.trim();
+    if (!/^https?:\/\/.+/.test(url)) { $("#tripFormMsg").innerHTML = alertHtml("Informe um link de imagem válido (https://...)."); return; }
+    tripFormPhotos.push(url);
+    $("#tPhotoUrl").value = "";
+    updatePhotoList();
   });
   $("#tripForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1235,7 +1278,7 @@ async function renderTripForm(editTripId) {
       priceCents: Math.round(Number($("#tPrice").value) * 100),
       busClass: $("#tClass").value, totalSeats: $("#tSeats").value, minPeople: $("#tMin").value,
       amenities: $("#tAmenities").value.split("\n").map((x) => x.trim()).filter(Boolean),
-      description: $("#tDesc").value, imageUrl: tripFormPhoto,
+      description: $("#tDesc").value, photos: tripFormPhotos, imageUrl: tripFormPhotos[0] || null,
     };
     try {
       if (t) await Api.adminUpdateTrip({ token: s.adminToken, tripId: t.id, trip });
