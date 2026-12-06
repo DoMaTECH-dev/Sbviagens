@@ -1118,10 +1118,15 @@ async function renderDescForm(tripId) {
 
 /* ------------------------------ Assistente IA (tela) ------------------------------ */
 const assistantHistory = [];
+let assistantGreeted = false;
 function assistantOpen() {
   const panel = $("#assistantPanel");
   panel.hidden = false;
-  if (!assistantHistory.length) addAssistantMsg("ai", "Olá! Eu sou o Assistente IA da SB Viagens. Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e acompanhar sua viagem. Para onde você quer ir?");
+  if (!assistantGreeted) {
+    assistantGreeted = true;
+    addAssistantMsg("ai", "Olá! Eu sou o Assistente IA da SB Viagens. Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e acompanhar sua viagem. Para onde você quer ir?");
+    assistantHistory.push({ role: "assistant", content: "Olá! Eu sou o Assistente IA da SB Viagens. Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e acompanhar sua viagem. Para onde você quer ir?" });
+  }
   $("#assistantInput").focus();
 }
 function addAssistantMsg(who, text) {
