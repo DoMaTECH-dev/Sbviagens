@@ -79,6 +79,14 @@ p { color: #33475b; }
 
 .trip-photo { width: 100%; height: 190px; object-fit: cover; border-radius: 12px; background: var(--surface-muted); }
 .trip-photo.large { height: 280px; }
+/* Banner do cartão quando a viagem não tem foto: gradiente com o destino. */
+.trip-banner { width: 100%; height: 190px; border-radius: 12px; display: flex; align-items: flex-end; padding: 16px; background: linear-gradient(135deg, #0f3d4a 0%, #17617a 55%, #e8590c 130%); color: #fff; }
+.trip-banner.large { height: 280px; }
+.trip-banner span { font-size: 26px; font-weight: 800; line-height: 1.15; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.trip-date { margin: 14px 0 2px; }
+.trip-date-day { display: block; color: var(--accent-2); font-size: 14px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }
+.trip-date-time { display: block; font-size: 26px; font-weight: 800; color: var(--text); line-height: 1.2; }
+.badge.unique { background: #eef4f6; color: var(--accent); }
 .route { font-size: 19px; font-weight: 800; margin: 10px 0 4px; }
 .price { font-size: 20px; font-weight: 800; color: var(--accent); }
 .progress { height: 10px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; margin: 8px 0; }

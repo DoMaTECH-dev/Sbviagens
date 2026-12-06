@@ -45,6 +45,21 @@ function fmtDate(iso) {
   const [y, m, d] = iso.split("-");
   return `${d}/${m}/${y}`;
 }
+/* "SEX., 18 DE DEZ." — dia da semana + dia/mês, como no app do Muse. */
+function fmtWeekdayDate(iso) {
+  if (!iso) return "—";
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  const wd = dt.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "").toUpperCase();
+  const mon = dt.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "").toUpperCase();
+  return `${wd}., ${String(d).padStart(2, "0")} DE ${mon}`;
+}
+/* 180 min → "3h" · 150 min → "2h30" · 840 min → "14h" */
+function fmtDuration(min) {
+  const n = Number(min) || 0;
+  const h = Math.floor(n / 60), m = n % 60;
+  return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`;
+}
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -609,16 +624,24 @@ function tripCard(t) {
   const badge = t.groupStatus === "confirmada"
     ? `<span class="badge confirmada">Viagem confirmada</span>`
     : `<span class="badge formando">Formando grupo</span>`;
+  const arrive = t.arriveTime ? ` → ${esc(t.arriveTime)}${t.arriveNextDay ? " (+1 dia)" : ""}` : "";
   return `<article class="card trip clickable" data-trip="${t.id}">
-    ${t.imageUrl ? `<img class="trip-photo" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">` : ""}
+    ${t.imageUrl ? `<img class="trip-photo" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">`
+      : `<div class="trip-banner" role="img" aria-label="Foto de ${esc(t.destination)}"><span>${esc(t.destination)}</span></div>`}
+    <div class="trip-date">
+      <span class="trip-date-day">${fmtWeekdayDate(t.date)}</span>
+      <span class="trip-date-time">${esc(t.departTime)}${arrive}</span>
+    </div>
+    <p class="muted">Duração ${fmtDuration(t.durationMinutes)}</p>
+    <p><span class="badge unique">Viagem única</span></p>
     <div class="route">${esc(t.origin)} → ${esc(t.destination)}</div>
-    <p class="muted">${fmtDate(t.date)} · saída ${esc(t.departTime)}${t.arriveTime ? " · chegada " + esc(t.arriveTime) + (t.arriveNextDay ? " (+1 dia)" : "") : ""} · ${esc(t.busClass)}</p>
+    <p class="muted">${esc(t.busClass)}</p>
     <div class="progress" role="progressbar" aria-valuenow="${t.progress}" aria-valuemin="0" aria-valuemax="100"><div style="width:${t.progress}%"></div></div>
     <p class="small">${t.confirmedPeople} de ${t.minPeople} pessoas confirmadas · ${t.groupStatus === "confirmada" ? "grupo fechado!" : "faltam " + t.peopleNeeded + " pessoas"} · ${t.seatsLeft} vagas restantes</p>
     <p>${badge} <span class="price">${money(t.priceCents)}</span></p>
     <div class="trip-actions">
-      <button type="button" class="btn small" data-reserve="${t.id}">Reservar vaga</button>
       <button type="button" class="btn small secondary">Ver a viagem</button>
+      <button type="button" class="btn small orange" data-reserve="${t.id}">Reservar vaga</button>
     </div>
   </article>`;
 }
@@ -627,13 +650,14 @@ async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
     <p><span class="seal">Saídas de Santa Cecília (SC)</span></p>
-    <h1>Próximas <span class="hl">viagens</span></h1>
+    <h1>Escolha sua próxima <span class="hl">viagem em grupo</span></h1>
     <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
     ${alertHtml(msg, "ok")}
     ${trips.length === 0 ? `
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
       <p>As viagens aparecem aqui quando o dono cadastra no painel de administração. Se você é o dono, entre em <strong>Administração</strong> no rodapé e crie a primeira viagem única.</p></div>`
-      : `<div class="grid">${trips.map(tripCard).join("")}</div>`}
+      : `<h2>Próximas viagens — ${trips.length} ${trips.length === 1 ? "viagem" : "viagens"}</h2>
+      <div class="grid">${trips.map(tripCard).join("")}</div>`}
     `;
   app.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", () => go({ name: "trip", tripId: el.dataset.trip })));
   app.querySelectorAll("[data-reserve]").forEach((b) => b.addEventListener("click", (e) => {
@@ -655,8 +679,9 @@ async function renderTripDetail(tripId) {
   app.innerHTML = `
     <button type="button" class="linklike" data-go="home">← Voltar para as viagens</button>
     <h1>${esc(t.origin)} → ${esc(t.destination)}</h1>
-    ${t.imageUrl ? `<img class="trip-photo large" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">` : ""}
-    <p class="muted">${fmtDate(t.date)} · saída ${esc(t.departTime)}${t.arriveTime ? " · chegada " + esc(t.arriveTime) + (t.arriveNextDay ? " (+1 dia)" : "") : ""} · ${esc(t.busClass)} · ${t.totalSeats} assentos</p>
+    ${t.imageUrl ? `<img class="trip-photo large" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">`
+      : `<div class="trip-banner large" role="img" aria-label="Foto de ${esc(t.destination)}"><span>${esc(t.destination)}</span></div>`}
+    <p class="muted">${fmtWeekdayDate(t.date)} · ${esc(t.departTime)}${t.arriveTime ? " → " + esc(t.arriveTime) + (t.arriveNextDay ? " (+1 dia)" : "") : ""} · Duração ${fmtDuration(t.durationMinutes)} · ${esc(t.busClass)} · ${t.totalSeats} assentos</p>
     <p>${badge}</p>
     <h2>Como vai ser a viagem</h2>
     ${t.description ? `<p>${esc(t.description).replace(/\n/g, "<br>")}</p>` : `<p class="muted">A descrição de como vai ser a viagem ainda será escrita pelo dono no painel.</p>`}
@@ -1070,13 +1095,18 @@ function renderAdminSetup() {
     <div id="setupMsg"></div>
     <form id="setupForm" class="card">
       <label for="aEmail">E-mail do painel</label>
-      <input id="aEmail" type="email" required autocomplete="email">
+      <input id="aEmail" type="text" required autocomplete="username" placeholder="ex.: dono@sbviagens.com">
       <label for="aPass">Senha do painel</label>
       <input id="aPass" type="password" required minlength="6" autocomplete="new-password">
       <button type="submit" class="btn">Criar acesso do painel</button>
     </form>
-    <p><button type="button" class="linklike" id="testLoginBtn">Entrar com login de teste (Teste / 123)</button></p>`;
-  $("#testLoginBtn").addEventListener("click", () => { adminShowTestLogin = true; render(); });
+    <p><button type="button" class="btn orange" id="testLoginBtn">Entrar com login de teste (Teste / 123)</button></p>
+    <p class="small muted">O acesso do dono precisa de um e-mail válido. Para só testar, use o botão laranja acima — ele entra direto, sem digitar.</p>`;
+  $("#testLoginBtn").addEventListener("click", async () => {
+    const box = $("#setupMsg");
+    try { await Api.adminLogin({ email: "Teste", password: "123" }); render(); }
+    catch (err) { box.innerHTML = alertHtml(err.message); }
+  });
   $("#setupForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
@@ -1097,7 +1127,13 @@ function renderAdminLogin() {
       <label for="aPass">Senha do painel</label>
       <input id="aPass" type="password" required autocomplete="current-password">
       <button type="submit" class="btn">Entrar no painel</button>
-    </form>`;
+    </form>
+    <p><button type="button" class="btn orange" id="adminTestLoginBtn">Entrar com login de teste (Teste / 123)</button></p>`;
+  $("#adminTestLoginBtn").addEventListener("click", async () => {
+    const box = $("#adminLoginMsg");
+    try { await Api.adminLogin({ email: "Teste", password: "123" }); render(); }
+    catch (err) { box.innerHTML = alertHtml(err.message); }
+  });
   $("#adminLoginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
