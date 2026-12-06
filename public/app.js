@@ -8,7 +8,7 @@
    (URL das Cloud Functions, ex.:
    https://us-central1-sb-viagens.cloudfunctions.net/api). Aí cada ação
    abaixo é enviada para o servidor, que guarda tudo no Firestore.
-   As 23 ações seguem a especificação original do app (MODELO-DE-DADOS.md).
+   As 22 ações seguem a especificação original do app (MODELO-DE-DADOS.md).
    ============================================================================ */
 "use strict";
 
@@ -99,7 +99,7 @@ function publicTrip(db, trip) {
   return { ...t, imageUrl: t.imageUrl || null };
 }
 
-/* ------------------------------ API (mesmas 23 ações) ------------------------------ */
+/* ------------------------------ API (mesmas 22 ações) ------------------------------ */
 const REMOTE = (window.SB_FIREBASE && window.SB_FIREBASE.functionsBaseUrl) || "";
 async function callRemote(action, body) {
   const res = await fetch(REMOTE.replace(/\/$/, "") + "/" + action, {
@@ -229,18 +229,6 @@ const Api = {
     booking.cancelled = true;
     saveDb(db);
     return { ok: true };
-  },
-  /* --- Assistente IA (regras sobre o catálogo e as reservas) --- */
-  async askAssistant({ message, history, token: tok }) {
-    if (REMOTE) return callRemote("askassistant", { message, history, token: tok });
-    const db = loadDb();
-    const trips = db.trips.filter((t) => !t.cancelled).map((t) => publicTrip(db, t));
-    let myBookings = [];
-    const s = getSession();
-    if (tok && s.travelerToken === tok && s.travelerId) {
-      myBookings = db.bookings.filter((b) => b.accountId === s.travelerId && !b.cancelled).map((b) => publicBooking(db, b));
-    }
-    return { ok: true, reply: assistantReply(String(message || ""), trips, myBookings) };
   },
   /* --- administração: acesso --- */
   async adminStatus({ token: tok }) {
@@ -426,40 +414,6 @@ function validateTripInput(input, isNew) {
     t.arriveNextDay = total >= 24 * 60;
   }
   return t;
-}
-
-/* ------------------------------ Assistente IA (regras) ------------------------------ */
-function assistantReply(message, trips, myBookings) {
-  const msg = message.toLowerCase();
-  const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const nmsg = norm(msg);
-  const fmtTrip = (t) => `${t.origin} → ${t.destination} — ${fmtDate(t.date)} às ${t.departTime}, ${money(t.priceCents)}, ${t.confirmedPeople}/${t.minPeople} confirmados (${t.groupStatus === "confirmada" ? "viagem confirmada" : "faltam " + t.peopleNeeded + " pessoas"})`;
-  if (/(minha reserva|meu codigo|codigo da passagem|acompanhar)/.test(nmsg)) {
-    if (!myBookings.length) return "Você ainda não tem reservas ativas. Depois de reservar, é aqui que eu acompanho sua viagem: código da passagem, assento, data e o andamento do grupo.";
-    return "Suas reservas ativas:\n" + myBookings.map((b) => `• ${b.trip ? b.trip.destination : ""} — ${b.trip ? fmtDate(b.trip.date) : ""} — assento ${b.seat} — código ${b.code} — ${b.paymentStatus === "pago" ? "Pago" : "Pendente"}`).join("\n");
-  }
-  if (/(mais barat|menor preco|barato)/.test(nmsg) && trips.length) {
-    const t = [...trips].sort((a, b) => a.priceCents - b.priceCents)[0];
-    return "A viagem mais barata agora é:\n" + fmtTrip(t) + "\nQuer que eu explique como ela vai ser? É só clicar nela na página inicial.";
-  }
-  const found = trips.find((t) => nmsg.includes(norm(t.destination)));
-  if (found) return "Encontrei esta viagem para " + found.destination + ":\n" + fmtTrip(found) + (found.description ? "\n\nComo vai ser: " + found.description : "\n\nA descrição de como vai ser a viagem está na tela de detalhes dela.");
-  if (/(quais|que viagens|lista|opcoes|destino)/.test(nmsg)) {
-    if (!trips.length) return "No momento não há viagens cadastradas. Assim que o dono cadastrar uma viagem no painel, ela aparece aqui e na página inicial.";
-    return "Estas são as viagens disponíveis, todas saindo de Santa Cecília (SC):\n" + trips.map((t) => "• " + fmtTrip(t)).join("\n");
-  }
-  if (/(como funciona|como reservo|reservar|pagar|pagamento|pix)/.test(nmsg)) {
-    return "Funciona assim: você cria sua conta com e-mail e senha, escolhe a viagem, clica nela para ver como vai ser, escolhe o assento no mapa do ônibus e paga por Pix ou cartão dentro do app (modo de teste, nenhum valor real é cobrado). A viagem só acontece quando o grupo fecha o número mínimo de pessoas — você acompanha tudo em “Minhas viagens”.";
-  }
-  if (/(grupo|fecha|minimo|quando acontece|confirmada)/.test(nmsg)) {
-    if (!trips.length) return "Cada viagem só acontece quando o grupo fecha o número mínimo de pessoas. No momento não há viagens cadastradas.";
-    return "Cada viagem só acontece quando o grupo fecha o mínimo. Andamento agora:\n" + trips.map((t) => "• " + fmtTrip(t)).join("\n");
-  }
-  if (/(ola|oi|bom dia|boa tarde|boa noite)/.test(nmsg)) {
-    return "Olá! Eu sou o Assistente IA da SB Viagens. Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e acompanhar sua viagem. Para onde você quer ir?";
-  }
-  if (!trips.length) return "Posso ajudar com viagens, reservas e pagamentos. No momento não há viagens cadastradas — me pergunte de novo quando houver, ou pergunte como funciona a reserva.";
-  return "Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e o grupo, ou acompanhar sua reserva. Me diga um destino — por exemplo, Beto Carrero, Gramado ou Rio de Janeiro — ou pergunte “quais viagens tem?”.";
 }
 
 /* Foto da viagem: compacta no navegador (máx. 1200px, JPEG 0,8) para caber no banco. */
@@ -1116,51 +1070,10 @@ async function renderDescForm(tripId) {
   });
 }
 
-/* ------------------------------ Assistente IA (tela) ------------------------------ */
-const assistantHistory = [];
-let assistantGreeted = false;
-function assistantOpen() {
-  const panel = $("#assistantPanel");
-  panel.hidden = false;
-  if (!assistantGreeted) {
-    assistantGreeted = true;
-    addAssistantMsg("ai", "Olá! Eu sou o Assistente IA da SB Viagens. Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e acompanhar sua viagem. Para onde você quer ir?");
-    assistantHistory.push({ role: "assistant", content: "Olá! Eu sou o Assistente IA da SB Viagens. Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e acompanhar sua viagem. Para onde você quer ir?" });
-  }
-  $("#assistantInput").focus();
-}
-function addAssistantMsg(who, text) {
-  const box = $("#assistantMessages");
-  const div = document.createElement("div");
-  div.className = "msg " + who;
-  div.textContent = text;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
-}
-
 /* ------------------------------ início ------------------------------ */
 document.addEventListener("DOMContentLoaded", () => {
   $("#logoHome").addEventListener("click", (e) => { e.preventDefault(); go({ name: "home" }); });
   $("#footerTravelerBtn").addEventListener("click", () => go({ name: "traveler" }));
   $("#footerAdminBtn").addEventListener("click", () => { adminTab = "resumo"; adminDetail = null; go({ name: "admin" }); });
-  $("#assistantOpenBtn").addEventListener("click", assistantOpen);
-  $("#assistantCloseBtn").addEventListener("click", () => { $("#assistantPanel").hidden = true; });
-  $("#assistantForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const input = $("#assistantInput");
-    const text = input.value.trim();
-    if (!text) return;
-    input.value = "";
-    addAssistantMsg("user", text);
-    assistantHistory.push({ role: "user", content: text });
-    try {
-      const s = getSession();
-      const r = await Api.askAssistant({ message: text, history: assistantHistory.slice(-10), token: s.travelerToken || null });
-      addAssistantMsg("ai", r.reply);
-      assistantHistory.push({ role: "assistant", content: r.reply });
-    } catch (err) {
-      addAssistantMsg("ai", "Não consegui responder agora: " + (err.message || "tente de novo."));
-    }
-  });
   render();
 });
