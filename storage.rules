@@ -1,8 +1,10 @@
 rules_version = '2';
 
-// MODELO de regras do Storage para o SB Viagens (fotos das viagens).
+// Regras do Storage para o SB Viagens (fotos das viagens).
 // Leitura pública das fotos (elas aparecem no cartão da viagem);
-// upload só de conta logada como admin. Adapte ao app recriado.
+// upload só de conta logada como admin. O upload das fotos hoje
+// é feito compactado pelo navegador e guardado na viagem; estas
+// regras valem para a evolução futura (upload direto ao Storage).
 
 service firebase.storage {
   match /b/{bucket}/o {
