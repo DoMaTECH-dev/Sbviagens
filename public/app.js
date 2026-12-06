@@ -204,6 +204,15 @@ function publicTrip(db, trip) {
 }
 
 /* ------------------------------ API (mesmas 22 ações) ------------------------------ */
+/* TEMPORÁRIO — login do painel DESATIVADO para teste (a pedido do dono, 06/12/2026):
+   clicar em "Administração" abre o painel direto, sem e-mail/senha, porque ele
+   não estava conseguindo entrar com o login de teste. O código de login do dono
+   (adminSetup / adminLogin) continua intacto abaixo, só está desviado por enquanto.
+   REATIVAR ANTES DO USO REAL: ponha ADMIN_LOGIN_DISABLED_FOR_TESTING = false.
+   Sem login, qualquer pessoa que abrir o site entra no painel e vê os dados dos
+   viajantes (nome, e-mail, telefone, CPF) e as reservas. Vale só no modo local;
+   no modo Firebase o servidor continua exigindo login. */
+const ADMIN_LOGIN_DISABLED_FOR_TESTING = true;
 const REMOTE = (window.SB_FIREBASE && window.SB_FIREBASE.functionsBaseUrl) || "";
 async function callRemote(action, body) {
   const res = await fetch(REMOTE.replace(/\/$/, "") + "/" + action, {
@@ -478,11 +487,16 @@ const Api = {
 
 function dbOrThrow(tok) {
   const s = getSession();
+  // TEMPORÁRIO: com o login do painel desativado para teste, as ações do
+  // painel funcionam sem token no modo local. Ver ADMIN_LOGIN_DISABLED_FOR_TESTING.
+  if (ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE) return loadDb();
   if (!tok) throw new Error("Acesso de administração necessário.");
   return loadDb();
 }
 function requireAdmin(db) {
   const s = getSession();
+  // TEMPORÁRIO: idem acima — login do painel desativado para teste (modo local).
+  if (ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE) return db;
   if (!s.adminToken) throw new Error("Acesso de administração necessário.");
   return db;
 }
@@ -898,10 +912,21 @@ async function renderTravelerArea() {
 /* ------------------------------ painel de administração ------------------------------ */
 async function renderAdmin() {
   const s = getSession();
-  const st = await Api.adminStatus({ token: s.adminToken || null });
-  if (st.configured) adminShowTestLogin = false;
-  if (!st.configured && !adminShowTestLogin) return renderAdminSetup();
-  if (!adminAuthed) return renderAdminLogin();
+  // TEMPORÁRIO — login do painel desativado para teste (ver
+  // ADMIN_LOGIN_DISABLED_FOR_TESTING): abre o painel direto, sem a tela de
+  // primeiro acesso e sem a tela de login. O código dessas telas continua
+  // intacto (renderAdminSetup / renderAdminLogin) e volta a valer quando a
+  // flag for posta em false.
+  if (ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE) {
+    if (!s.adminToken) { s.adminToken = token(); setSession(s); }
+    adminAuthed = true;
+    adminEmail = "Acesso livre — login desativado temporariamente para teste";
+  } else {
+    const st = await Api.adminStatus({ token: s.adminToken || null });
+    if (st.configured) adminShowTestLogin = false;
+    if (!st.configured && !adminShowTestLogin) return renderAdminSetup();
+    if (!adminAuthed) return renderAdminLogin();
+  }
   const ov = await Api.adminOverview({ token: s.adminToken });
   const stats = ov.stats;
   const trips = ov.trips, bookings = ov.bookings, travelers = ov.travelers;
@@ -952,7 +977,9 @@ async function renderAdmin() {
   app.innerHTML = `
     <button type="button" class="linklike" data-go="home">← Voltar ao site</button>
     <h1>Painel de administração</h1>
-    <p class="muted">Logado como ${esc(adminEmail || "")}</p>
+    ${(ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE)
+      ? `<p class="alert info">⚠️ Acesso livre para teste — o login do painel está desativado temporariamente. Qualquer pessoa que abrir o site entra aqui. Reative o login antes do uso real.</p>`
+      : `<p class="muted">Logado como ${esc(adminEmail || "")}</p>`}
     <button type="button" class="btn secondary small" id="adminLogoutBtn">Sair do painel</button>
     ${adminDetail ? `<button type="button" class="btn secondary small" id="backAdminBtn">← Voltar</button>` : ""}
     <div class="tabs">
