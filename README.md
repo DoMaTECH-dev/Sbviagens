@@ -2,7 +2,7 @@
 
 Código-fonte completo e funcional do app **SB Viagens** (empresa Sandra Viagens), pronto para subir no GitHub e publicar no Firebase.
 
-> **O que é isto:** uma recriação completa e funcional do app que rodava no Muse, escrita a partir da especificação verificada (`MODELO-DE-DADOS.md` do pacote anterior) e das 23 ações reais do app original. Não é o código original do Muse (ele não é exportável), e sim um código novo, limpo e completo, que reproduz todas as funcionalidades. Nenhuma credencial está neste repositório.
+> **O que é isto:** uma recriação completa e funcional do app que rodava no Muse, escrita a partir da especificação verificada (`MODELO-DE-DADOS.md` do pacote anterior) e das 22 ações reais do app original. Não é o código original do Muse (ele não é exportável), e sim um código novo, limpo e completo, que reproduz todas as funcionalidades. Nenhuma credencial está neste repositório.
 
 ## O que o app faz
 
@@ -12,7 +12,6 @@ Código-fonte completo e funcional do app **SB Viagens** (empresa Sandra Viagens
 - **Conta do viajante** com e-mail e senha (nome, CPF, telefone, data de nascimento). As reservas ficam ligadas à conta. Em **"Minhas viagens"** dá para ver e cancelar reservas.
 - **Mapa de assentos** do ônibus para escolher o lugar.
 - **Pagamento em modo de teste** (Pix ou cartão simulados — nenhum valor real é cobrado). O modo de teste está escrito em toda a tela de pagamento.
-- **Assistente IA** dentro do app: ajuda a escolher a viagem, tira dúvidas e acompanha a reserva. Funciona com regras sobre o catálogo e as reservas (não precisa de chave de API externa; dá para trocar por um modelo real depois — ver `functions/index.js`).
 - **Painel do viajante** — entrada discreta **"Área do viajante"** no rodapé: perfil e reservas, com o andamento do grupo de cada viagem.
 - **Painel de administração** — entrada discreta **"Administração"** no rodapé. Acesso com **e-mail e senha criados pelo dono no primeiro acesso** (não existe senha de teste fixa). Tem:
   - **Resumo** com cartões clicáveis (Viagens ativas, Reservas confirmadas, Pessoas confirmadas, Viajantes cadastrados e Receita) — cada um abre a lista/detalhe correspondente.
@@ -33,11 +32,11 @@ sb-viagens-code/
 ├── public/
 │   ├── index.html            ← página do app
 │   ├── styles.css            ← todo o visual (fundo branco)
-│   ├── app.js                ← todo o app (telas, reservas, painel, IA)
+│   ├── app.js                ← todo o app (telas, reservas, painel)
 │   └── firebase-config.js    ← configuração do Firebase (preencher ao publicar)
 └── functions/
     ├── package.json
-    └── index.js              ← Cloud Functions: as 23 ações do app no servidor
+    └── index.js              ← Cloud Functions: as 22 ações do app no servidor
 ```
 
 ## Como rodar no computador (sem Firebase — modo local)
@@ -102,9 +101,8 @@ A partir daí o app usa o servidor (Cloud Functions + Firestore) em vez do modo 
 | Contas e senhas | Hash SHA-256 no navegador | Hash bcrypt no servidor |
 | Ações (login, reserva, painel) | `app.js` (funções locais) | `functions/index.js` (Cloud Functions) |
 | Fotos das viagens | Compactadas no navegador e guardadas na viagem | Idem (data URL compactada) |
-| Assistente IA | Regras locais sobre viagens e reservas | Mesmas regras, no servidor |
 
-O código do navegador (`public/app.js`) chama as mesmas 23 ações nos dois modos — só muda onde elas executam. A lista de ações está em `functions/index.js` e segue a especificação original: `register`, `login`, `logout`, `me`, `listtrips`, `gettripseats`, `createbooking`, `listmybookings`, `listbookingsbycpf`, `cancelbooking`, `askassistant`, `adminsetup`, `adminstatus`, `adminlogin`, `adminoverview`, `admincreatetrip`, `adminupdatetrip`, `adminupdatetripdescription`, `admindeletetrip`, `admincanceltrip`, `admintrippassengers`, `adminsetpaymentstatus`, `clearseedcatalog`.
+O código do navegador (`public/app.js`) chama as mesmas 22 ações nos dois modos — só muda onde elas executam. A lista de ações está em `functions/index.js` e segue a especificação original: `register`, `login`, `logout`, `me`, `listtrips`, `gettripseats`, `createbooking`, `listmybookings`, `listbookingsbycpf`, `cancelbooking`, `adminsetup`, `adminstatus`, `adminlogin`, `adminoverview`, `admincreatetrip`, `adminupdatetrip`, `adminupdatetripdescription`, `admindeletetrip`, `admincanceltrip`, `admintrippassengers`, `adminsetpaymentstatus`, `clearseedcatalog`.
 
 ## Pagamento real
 
@@ -120,7 +118,6 @@ O app vem em **modo de teste**: Pix e cartão são simulados e nenhum valor real
 
 - O código é novo, escrito do zero a partir da especificação — não é o código original do Muse, que não é exportável.
 - A ação `clearseedcatalog` existe por compatibilidade, mas não há catálogo automático para limpar: a página inicial já nasce vazia e só mostra viagens criadas no painel.
-- O Assistente IA usa regras sobre o catálogo e as reservas, sem chamar um modelo externo — funciona offline e sem custo. Para usar um modelo real, troque a função `askAssistant` em `functions/index.js` por uma chamada à API do provedor, guardando a chave em segredo do Firebase (`firebase functions:secrets:set`).
 - Os dados do Muse (viagens, contas, reservas e clientes) **não migram** para cá: precisam ser cadastrados de novo na versão nova. Mantenha o app do Muse no ar até a versão Firebase estar testada.
 
 ---
