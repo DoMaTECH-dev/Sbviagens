@@ -693,9 +693,8 @@ function tripCard(t) {
 async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
-    <p><span class="seal">Saídas de Santa Cecília (SC)</span></p>
-    <h1>Escolha sua próxima <span class="hl">viagem em grupo</span></h1>
-    <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
+    <h1>Escolha sua próxima <span class="hl">aventura!</span></h1>
+    <p class="lead">Viva novas experiências, descubra destinos e divirta-se em grupo. Reserve sua vaga, pague por Pix ou cartão e acompanhe a confirmação da viagem quando o grupo atingir o número mínimo de pessoas.</p>
     ${alertHtml(msg, "ok")}
     ${trips.length === 0 ? `
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
@@ -1023,7 +1022,7 @@ async function renderAdmin() {
       ? ""
       : `<p class="muted">Logado como ${esc(adminEmail || "")}</p>`}
     ${adminDetail ? `<button type="button" class="btn back small" id="backAdminBtn"><span class="back-arrow" aria-hidden="true">←</span> Voltar</button>` : ""}
-    <div class="tabs">
+    <div class="tabs" style="justify-content:center">
       <button type="button" class="tab ${adminTab === "resumo" && !adminDetail ? "active" : ""}" data-tab="resumo">Resumo</button>
       <button type="button" class="tab ${adminTab === "viagens" && !adminDetail ? "active" : ""}" data-tab="viagens">Viagens</button>
       <button type="button" class="tab ${adminTab === "viajantes" && !adminDetail ? "active" : ""}" data-tab="viajantes">Viajantes</button>
