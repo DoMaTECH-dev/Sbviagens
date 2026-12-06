@@ -576,8 +576,11 @@ function renderNav() {
     <button type="button" class="tab ${route.name === "mine" ? "active" : ""}" data-go="mine">Minhas viagens</button>
     ${meAccount ? `<span class="small" style="align-self:center">Olá, ${esc(meAccount.name.split(" ")[0])}</span>
       <button type="button" class="tab" id="logoutBtn">Sair</button>`
-      : `<button type="button" class="tab ${route.name === "auth" ? "active" : ""}" data-go="auth">Entrar</button>`}`;
+      : `<button type="button" class="tab ${route.name === "auth" ? "active" : ""}" data-go="auth">Entrar</button>
+      <button type="button" class="btn orange small" id="createAccountBtn" style="margin:0">Criar conta</button>`}`;
   nav.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go({ name: b.dataset.go })));
+  const ca = $("#createAccountBtn");
+  if (ca) ca.addEventListener("click", () => go({ name: "auth", mode: "register" }));
   const lo = $("#logoutBtn");
   if (lo) lo.addEventListener("click", async () => {
     await Api.logout({ token: s.travelerToken }).catch(() => {});
@@ -606,21 +609,25 @@ function tripCard(t) {
   const badge = t.groupStatus === "confirmada"
     ? `<span class="badge confirmada">Viagem confirmada</span>`
     : `<span class="badge formando">Formando grupo</span>`;
-  return `<article class="card clickable" data-trip="${t.id}">
+  return `<article class="card trip clickable" data-trip="${t.id}">
     ${t.imageUrl ? `<img class="trip-photo" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">` : ""}
     <div class="route">${esc(t.origin)} → ${esc(t.destination)}</div>
     <p class="muted">${fmtDate(t.date)} · saída ${esc(t.departTime)}${t.arriveTime ? " · chegada " + esc(t.arriveTime) + (t.arriveNextDay ? " (+1 dia)" : "") : ""} · ${esc(t.busClass)}</p>
     <div class="progress" role="progressbar" aria-valuenow="${t.progress}" aria-valuemin="0" aria-valuemax="100"><div style="width:${t.progress}%"></div></div>
     <p class="small">${t.confirmedPeople} de ${t.minPeople} pessoas confirmadas · ${t.groupStatus === "confirmada" ? "grupo fechado!" : "faltam " + t.peopleNeeded + " pessoas"} · ${t.seatsLeft} vagas restantes</p>
     <p>${badge} <span class="price">${money(t.priceCents)}</span></p>
-    <button type="button" class="btn small">Ver a viagem</button>
+    <div class="trip-actions">
+      <button type="button" class="btn small" data-reserve="${t.id}">Reservar vaga</button>
+      <button type="button" class="btn small secondary">Ver a viagem</button>
+    </div>
   </article>`;
 }
 
 async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
-    <h1>Escolha sua próxima viagem em grupo</h1>
+    <p><span class="seal">Saídas de Santa Cecília (SC)</span></p>
+    <h1>Próximas <span class="hl">viagens</span></h1>
     <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
     ${alertHtml(msg, "ok")}
     ${trips.length === 0 ? `
@@ -629,6 +636,12 @@ async function renderHome(msg) {
       : `<div class="grid">${trips.map(tripCard).join("")}</div>`}
     `;
   app.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", () => go({ name: "trip", tripId: el.dataset.trip })));
+  app.querySelectorAll("[data-reserve]").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const tripId = b.dataset.reserve;
+    if (!meAccount) { go({ name: "auth", mode: "login", msg: "Faça login ou crie sua conta para reservar." }); return; }
+    go({ name: "booking", tripId });
+  }));
 }
 
 async function renderTripDetail(tripId) {
@@ -1126,7 +1139,7 @@ async function renderTripForm(editTripId) {
       <input id="tMin" type="number" min="1" max="60" required value="${t ? t.minPeople : 20}">
       <label for="tAmenities">O que o ônibus oferece (uma por linha, até 8)</label>
       <textarea id="tAmenities" rows="3" placeholder="Ar-condicionado&#10;Poltronas reclináveis&#10;Wi-Fi">${esc(t && t.amenities ? t.amenities.join("\n") : "")}</textarea>
-      <label for="tDesc">Descrição da viagem — como vai ser</label>
+      <label for="tDesc">Descrição e observações da viagem — como vai ser</label>
       <textarea id="tDesc" rows="4" maxlength="2000" placeholder="Conte como vai ser a viagem: embarque, paradas, o que está incluído...">${esc(t ? t.description || "" : "")}</textarea>
       <label for="tPhoto">Foto da viagem (JPG, PNG ou WebP, até 6 MB)</label>
       <input id="tPhoto" type="file" accept="image/jpeg,image/png,image/webp">
@@ -1178,7 +1191,7 @@ async function renderDescForm(tripId) {
     <form id="descForm" class="card">
       <h2>Descrição — ${esc(t.origin)} → ${esc(t.destination)}</h2>
       <div id="descMsg"></div>
-      <label for="dText">Descrição da viagem — como vai ser</label>
+      <label for="dText">Descrição e observações da viagem — como vai ser</label>
       <textarea id="dText" rows="5" maxlength="2000">${esc(t.description || "")}</textarea>
       <button type="submit" class="btn">Salvar descrição</button>
       <button type="button" class="btn secondary" id="cancelDesc">Cancelar</button>
