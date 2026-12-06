@@ -3,7 +3,10 @@
    ----------------------------------------------------------------------------
    MODO LOCAL (padrão): os dados ficam no navegador (localStorage). Funciona
    sem nenhuma conta. É o modo usado ao abrir o site com `python3 -m
-   http.server` ou ao publicar só o Hosting.
+   http.server` ou ao publicar só o Hosting. No modo local, na primeira
+   abertura, são semeadas 3 viagens de teste saindo de Santa Cecília (SC)
+   e existe um login de teste do painel (e-mail "Teste" ou
+   "teste@sbviagens.com", senha "123") — senha fraca, só para testar.
    MODO FIREBASE: preencha `public/firebase-config.js` com `functionsBaseUrl`
    (URL das Cloud Functions, ex.:
    https://us-central1-sb-viagens.cloudfunctions.net/api). Aí cada ação
@@ -65,14 +68,64 @@ function tripIdFor(t) {
 
 /* ------------------------------ banco local ------------------------------ */
 function emptyDb() {
-  return { trips: [], accounts: [], bookings: [], admin: null };
+  return { trips: [], accounts: [], bookings: [], admin: null, seededTestTrips: false };
+}
+
+/* Viagens de teste (modo local): semeadas uma única vez, só quando ainda
+   não há nenhuma viagem guardada. Depois disso o dono é quem manda: criar,
+   editar ou excluir viagens nunca traz as de teste de volta. */
+const TEST_TRIPS = [
+  {
+    destination: "Beto Carrero", destinationState: "SC", date: "2026-12-19", departTime: "06:00",
+    durationMinutes: 180, priceCents: 12990, busClass: "Executivo", totalSeats: 46, minPeople: 20,
+    description: "Saída de Santa Cecília (SC) com destino ao Beto Carrero, em Penha (SC). Dia de parque com ônibus executivo, embarque no ponto combinado e paradas programadas no caminho. A viagem só acontece quando o grupo fecha o número mínimo de pessoas — garanta sua vaga e acompanhe o grupo aqui no site.",
+    amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"],
+  },
+  {
+    destination: "Gramado", destinationState: "RS", date: "2026-12-20", departTime: "07:00",
+    durationMinutes: 360, priceCents: 18990, busClass: "Executivo", totalSeats: 46, minPeople: 20,
+    description: "Saída de Santa Cecília (SC) com destino a Gramado (RS). Viagem de ônibus executivo, com paradas programadas, para curtir a cidade, a gastronomia e os pontos turísticos. A viagem só acontece quando o grupo fecha o número mínimo de pessoas — garanta sua vaga e acompanhe o grupo aqui no site.",
+    amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"],
+  },
+  {
+    destination: "Rio de Janeiro", destinationState: "RJ", date: "2026-12-18", departTime: "00:58",
+    durationMinutes: 840, priceCents: 27000, busClass: "Executivo", totalSeats: 46, minPeople: 20,
+    description: "Saída de Santa Cecília (SC) com destino ao Rio de Janeiro. Viagem de ônibus executivo, com paradas programadas no caminho. O embarque é no ponto combinado e o grupo só viaja quando fecha o número mínimo de pessoas — garanta sua vaga e acompanhe o grupo aqui no site.",
+    amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"],
+  },
+];
+function seedTestTrips(db) {
+  if (db.seededTestTrips || db.trips.length) return;
+  const now = new Date().toISOString();
+  db.trips = TEST_TRIPS.map((t) => {
+    const trip = validateTripInput({ origin: ORIGIN, originState: ORIGIN_STATE, ...t }, true);
+    trip.id = tripIdFor(trip);
+    trip.cancelled = false;
+    trip.createdAt = now;
+    return trip;
+  });
+  db.seededTestTrips = true;
 }
 function loadDb() {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (!raw) return emptyDb();
+    if (!raw) {
+      const db = emptyDb();
+      seedTestTrips(db);
+      saveDb(db);
+      return db;
+    }
     const db = JSON.parse(raw);
-    return { trips: db.trips || [], accounts: db.accounts || [], bookings: db.bookings || [], admin: db.admin || null };
+    const out = { trips: db.trips || [], accounts: db.accounts || [], bookings: db.bookings || [], admin: db.admin || null, seededTestTrips: !!db.seededTestTrips };
+    if (out.trips.length) {
+      // O dono já tem viagens: marca como semeado para as de teste nunca
+      // voltarem, mesmo que ele exclua todas as viagens depois.
+      if (!out.seededTestTrips) { out.seededTestTrips = true; saveDb(out); }
+    } else if (!out.seededTestTrips) {
+      seedTestTrips(out);
+      saveDb(out);
+    }
+    return out;
   } catch { return emptyDb(); }
 }
 function saveDb(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
@@ -148,7 +201,7 @@ const Api = {
     if (REMOTE) return callRemote("logout", { token: tok });
     const s = getSession();
     if (s.travelerToken === tok) { delete s.travelerToken; delete s.travelerId; }
-    if (s.adminToken === tok) { delete s.adminToken; }
+    if (s.adminToken === tok) { delete s.adminToken; delete s.adminTest; }
     setSession(s);
     return { ok: true };
   },
@@ -235,7 +288,8 @@ const Api = {
     if (REMOTE) return callRemote("adminstatus", { token: tok });
     const db = loadDb();
     const s = getSession();
-    return { ok: true, configured: !!db.admin, email: db.admin ? db.admin.email : null, isAdmin: !!(tok && s.adminToken === tok) };
+    const email = db.admin ? db.admin.email : (s.adminTest ? "teste@sbviagens.com" : null);
+    return { ok: true, configured: !!db.admin, email, isAdmin: !!(tok && s.adminToken === tok) };
   },
   async adminSetup({ email, password }) {
     if (REMOTE) return callRemote("adminsetup", { email, password });
@@ -247,17 +301,26 @@ const Api = {
     db.admin = { email, passHash: await sha256(password) };
     saveDb(db);
     const tok = token();
-    const s = getSession(); s.adminToken = tok; setSession(s);
+    const s = getSession(); s.adminToken = tok; delete s.adminTest; setSession(s);
     return { ok: true, token: tok, email };
   },
   async adminLogin({ email, password }) {
     if (REMOTE) return callRemote("adminlogin", { email, password });
     email = String(email || "").trim().toLowerCase();
+    // Login de teste (só no modo local, nunca no Firebase): e-mail "Teste"
+    // (ou "teste@sbviagens.com") e senha "123". Senha fraca, só para testar
+    // — o dono deve criar o acesso próprio e trocar depois do teste.
+    if ((email === "teste" || email === "teste@sbviagens.com") && String(password || "") === "123") {
+      const tok = token();
+      const s = getSession(); s.adminToken = tok; s.adminTest = true; setSession(s);
+      return { ok: true, token: tok, email: "teste@sbviagens.com", testLogin: true };
+    }
+    if (email === "teste" || email === "teste@sbviagens.com") throw new Error("E-mail ou senha do painel incorretos.");
     const db = loadDb();
     if (!db.admin) throw new Error("O acesso do painel ainda não foi criado. Crie-o no primeiro acesso.");
     if (db.admin.email !== email || db.admin.passHash !== (await sha256(password || ""))) throw new Error("E-mail ou senha do painel incorretos.");
     const tok = token();
-    const s = getSession(); s.adminToken = tok; setSession(s);
+    const s = getSession(); s.adminToken = tok; delete s.adminTest; setSession(s);
     return { ok: true, token: tok, email };
   },
   /* --- administração: painel --- */
@@ -451,6 +514,7 @@ let selectedSeat = null;
 let detailTrip = null;
 let adminTab = "resumo";
 let adminDetail = null; // {kind:'trips'|'bookings'|'people'|'revenue'|'passengers', tripId?}
+let adminShowTestLogin = false; // mostra o login (com o login de teste) antes de o dono criar o acesso
 let tripFormPhoto = null;
 
 function go(r) { route = r; selectedSeat = null; render(); window.scrollTo(0, 0); }
@@ -739,7 +803,8 @@ async function renderTravelerArea() {
 async function renderAdmin() {
   const s = getSession();
   const st = await Api.adminStatus({ token: s.adminToken || null });
-  if (!st.configured) return renderAdminSetup();
+  if (st.configured) adminShowTestLogin = false;
+  if (!st.configured && !adminShowTestLogin) return renderAdminSetup();
   if (!adminAuthed) return renderAdminLogin();
   const ov = await Api.adminOverview({ token: s.adminToken });
   const stats = ov.stats;
@@ -932,7 +997,7 @@ async function bindPassengers(tripId) {
 function renderAdminSetup() {
   app.innerHTML = `
     <h1>Administração — primeiro acesso</h1>
-    <p class="lead">Crie o e-mail e a senha do painel de administração. Guarde bem esses dados: só o dono entra no painel, e não existe senha de teste fixa.</p>
+    <p class="lead">Crie o e-mail e a senha do painel de administração. Guarde bem esses dados: só o dono entra no painel.</p>
     <div id="setupMsg"></div>
     <form id="setupForm" class="card">
       <label for="aEmail">E-mail do painel</label>
@@ -940,7 +1005,9 @@ function renderAdminSetup() {
       <label for="aPass">Senha do painel</label>
       <input id="aPass" type="password" required minlength="6" autocomplete="new-password">
       <button type="submit" class="btn">Criar acesso do painel</button>
-    </form>`;
+    </form>
+    <p><button type="button" class="linklike" id="testLoginBtn">Entrar com login de teste (Teste / 123)</button></p>`;
+  $("#testLoginBtn").addEventListener("click", () => { adminShowTestLogin = true; render(); });
   $("#setupForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
@@ -953,11 +1020,11 @@ function renderAdminSetup() {
 function renderAdminLogin() {
   app.innerHTML = `
     <h1>Administração</h1>
-    <p class="lead">Entre com o e-mail e a senha do painel criados pelo dono no primeiro acesso.</p>
+    <p class="lead">Entre com o e-mail e a senha do painel criados pelo dono no primeiro acesso. Para testar: e-mail <strong>Teste</strong>, senha <strong>123</strong>.</p>
     <div id="adminLoginMsg"></div>
     <form id="adminLoginForm" class="card">
       <label for="aEmail">E-mail do painel</label>
-      <input id="aEmail" type="email" required autocomplete="email">
+      <input id="aEmail" type="text" required autocomplete="username">
       <label for="aPass">Senha do painel</label>
       <input id="aPass" type="password" required autocomplete="current-password">
       <button type="submit" class="btn">Entrar no painel</button>
