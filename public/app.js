@@ -3,10 +3,14 @@
    ----------------------------------------------------------------------------
    MODO LOCAL (padrão): os dados ficam no navegador (localStorage). Funciona
    sem nenhuma conta. É o modo usado ao abrir o site com `python3 -m
-   http.server` ou ao publicar só o Hosting. No modo local, na primeira
-   abertura, são semeadas 3 viagens de teste saindo de Santa Cecília (SC)
-   e existe um login de teste do painel (e-mail "Teste" ou
-   "teste@sbviagens.com", senha "123") — senha fraca, só para testar.
+   http.server` ou ao publicar só o Hosting. A página inicial já abre com
+   as viagens (nunca com uma tela de login): o login só é pedido ao
+   reservar ou ao abrir "Minhas viagens" / "Área do viajante". No modo
+   local, na primeira abertura, são semeadas 3 viagens de teste saindo
+   de Santa Cecília (SC) e existe um login de teste do painel (e-mail
+   "Teste" ou "teste@sbviagens.com", senha "123") e uma conta de teste
+   do viajante (e-mail "teste@sbviagens.com", senha "123") — senhas
+   fracas, só para testar.
    MODO FIREBASE: preencha `public/firebase-config.js` com `functionsBaseUrl`
    (URL das Cloud Functions, ex.:
    https://us-central1-sb-viagens.cloudfunctions.net/api). Aí cada ação
@@ -95,7 +99,10 @@ const TEST_TRIPS = [
   },
 ];
 function seedTestTrips(db) {
-  if (db.seededTestTrips || db.trips.length) return;
+  // Só não semeia se já houver viagens; quem decide se pode semear é
+  // needsSeed() em loadDb() (é ele que impede as de teste de voltarem
+  // depois que o dono exclui todas as viagens).
+  if (db.trips.length) return;
   const now = new Date().toISOString();
   db.trips = TEST_TRIPS.map((t) => {
     const trip = validateTripInput({ origin: ORIGIN, originState: ORIGIN_STATE, ...t }, true);
@@ -106,27 +113,56 @@ function seedTestTrips(db) {
   });
   db.seededTestTrips = true;
 }
+/* Conta de teste do viajante (modo local): e-mail teste@sbviagens.com,
+   senha "123" (nome "Teste"). A senha é guardada só como hash SHA-256
+   (sha256("123") = a665a459...7a27ae3). O viajante de teste serve para
+   entrar, reservar e pagar em modo de teste — e aparece no painel, na
+   aba Viajantes. É uma senha fraca, só para testar: no cadastro normal
+   a senha precisa ter pelo menos 6 caracteres. */
+const TEST_TRAVELER = {
+  name: "Teste", email: "teste@sbviagens.com",
+  passHash: "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
+  cpf: "123.456.789-09", phone: "(49) 99999-9999", birthDate: "1990-01-01",
+};
+function seedTestTraveler(db) {
+  if (db.accounts.some((a) => a.email === TEST_TRAVELER.email)) return;
+  db.accounts.push({ id: "test_traveler", ...TEST_TRAVELER, createdAt: new Date().toISOString() });
+}
+/* Banco vazio de verdade (sem viagens, sem contas, sem reservas e sem
+   acesso do dono) = primeira abertura: semeia as viagens de teste mesmo
+   que a marcação antiga diga que já foram semeadas. Isso repara celulares
+   que abriram o site antes de as viagens de teste existirem e ficaram com
+   o banco vazio guardado. Se o dono já tem acesso, contas ou reservas, as
+   viagens de teste nunca voltam sozinhas. */
+function needsSeed(db) {
+  if (db.trips.length) return false;
+  if (!db.seededTestTrips) return true;
+  return !db.admin && !db.accounts.length && !db.bookings.length;
+}
 function loadDb() {
   try {
     const raw = localStorage.getItem(DB_KEY);
     if (!raw) {
       const db = emptyDb();
       seedTestTrips(db);
+      seedTestTraveler(db);
       saveDb(db);
       return db;
     }
     const db = JSON.parse(raw);
     const out = { trips: db.trips || [], accounts: db.accounts || [], bookings: db.bookings || [], admin: db.admin || null, seededTestTrips: !!db.seededTestTrips };
-    if (out.trips.length) {
-      // O dono já tem viagens: marca como semeado para as de teste nunca
-      // voltarem, mesmo que ele exclua todas as viagens depois.
-      if (!out.seededTestTrips) { out.seededTestTrips = true; saveDb(out); }
-    } else if (!out.seededTestTrips) {
-      seedTestTrips(out);
-      saveDb(out);
-    }
+    if (out.trips.length && !out.seededTestTrips) out.seededTestTrips = true;
+    if (needsSeed(out)) seedTestTrips(out);
+    seedTestTraveler(out);
+    saveDb(out);
     return out;
-  } catch { return emptyDb(); }
+  } catch {
+    const db = emptyDb();
+    seedTestTrips(db);
+    seedTestTraveler(db);
+    try { saveDb(db); } catch {}
+    return db;
+  }
 }
 function saveDb(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
 function getSession() {
@@ -470,7 +506,9 @@ function validateTripInput(input, isNew) {
   t.arriveTime = String(t.arriveTime || "").trim();
   t.arriveNextDay = !!t.arriveNextDay;
   t.imageUrl = t.imageUrl || null;
-  if (isNew && !t.arriveTime) {
+  // A chegada é sempre recalculada a partir da saída + duração, para a
+  // edição (mudar a saída ou a duração) nunca deixar uma chegada velha.
+  {
     const [h, m] = t.departTime.split(":").map(Number);
     const total = h * 60 + m + t.durationMinutes;
     t.arriveTime = String(Math.floor((total / 60) % 24)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
@@ -589,8 +627,7 @@ async function renderHome(msg) {
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
       <p>As viagens aparecem aqui quando o dono cadastra no painel de administração. Se você é o dono, entre em <strong>Administração</strong> no rodapé e crie a primeira viagem única.</p></div>`
       : `<div class="grid">${trips.map(tripCard).join("")}</div>`}
-    <h2>Destinos em destaque</h2>
-    <p class="muted">Santa Cecília (SC) para Beto Carrero, Gramado, Rio de Janeiro e outros destinos — sempre em datas determinadas.</p>`;
+    `;
   app.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", () => go({ name: "trip", tripId: el.dataset.trip })));
 }
 
@@ -643,7 +680,7 @@ function renderAuth(mode, msg) {
         <label for="fPhone">Telefone / WhatsApp</label>
         <input id="fPhone" required inputmode="tel" placeholder="(49) 99999-9999">`}
       <label for="fEmail">E-mail</label>
-      <input id="fEmail" type="email" required autocomplete="email">
+      <input id="fEmail" type="email" required autocomplete="email" placeholder="teste@sbviagens.com">
       <label for="fPass">Senha</label>
       <input id="fPass" type="password" required minlength="6" autocomplete="${isLogin ? "current-password" : "new-password"}">
       <button type="submit" class="btn">${isLogin ? "Entrar" : "Criar conta e entrar"}</button>
@@ -652,6 +689,25 @@ function renderAuth(mode, msg) {
         : `Já tem conta? <button type="button" class="linklike" id="switchAuth">Entrar</button>`}</p>
     </form>`;
   $("#switchAuth").addEventListener("click", () => renderAuth(isLogin ? "register" : "login"));
+  if (isLogin) {
+    // Login de teste do viajante: o campo de e-mail é type="email", então
+    // "teste" sozinho é bloqueado pelo navegador ("inclua um @"). O botão
+    // abaixo entra direto com o e-mail completo, sem precisar digitar.
+    const hint = document.createElement("p");
+    hint.className = "small";
+    hint.innerHTML = `Para testar, use o e-mail completo <strong>teste@sbviagens.com</strong> e a senha <strong>123</strong>.`;
+    $("#authForm").appendChild(hint);
+    const testBtn = document.createElement("button");
+    testBtn.type = "button";
+    testBtn.className = "btn secondary";
+    testBtn.textContent = "Entrar como viajante de teste";
+    testBtn.addEventListener("click", async () => {
+      const box = $("#authMsg");
+      try { await Api.login({ email: "teste@sbviagens.com", password: "123" }); go({ name: "home" }); }
+      catch (err) { box.innerHTML = alertHtml(err.message); }
+    });
+    $("#authForm").appendChild(testBtn);
+  }
   $("#authForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const box = $("#authMsg");

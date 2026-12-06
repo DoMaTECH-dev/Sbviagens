@@ -48,8 +48,10 @@ p { color: #33475b; }
 .muted { color: var(--muted); font-size: 14px; }
 .small { font-size: 13px; }
 
-.btn { display: inline-block; background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 12px 20px; font-weight: 700; text-decoration: none; margin: 8px 8px 0 0; }
-.btn:hover { opacity: 0.92; }
+.btn { display: inline-block; background: var(--accent); color: #fff; border: none; border-radius: 999px; padding: 12px 20px; font-weight: 700; text-decoration: none; margin: 8px 8px 0 0; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.18); transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease; }
+.btn:hover { opacity: 0.94; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 61, 74, 0.22); }
+.btn:active { transform: translateY(0); }
+.btn:focus-visible, .tab:focus-visible, .linklike:focus-visible, .stat:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .btn.secondary { background: #fff; color: var(--accent); border: 1.5px solid var(--accent); }
 .btn.danger { background: var(--red); }
 .btn.green { background: var(--green); }
@@ -82,7 +84,8 @@ p { color: #33475b; }
 .badge.cancelada { background: var(--red-bg); color: var(--red); }
 
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
-.tab { border: 1.5px solid var(--border); background: #fff; border-radius: 999px; padding: 9px 16px; font-weight: 700; color: var(--text); }
+.tab { border: 1.5px solid var(--border); background: #fff; border-radius: 999px; padding: 9px 16px; font-weight: 700; color: var(--text); transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease; }
+.tab:hover { border-color: var(--accent); transform: translateY(-1px); }
 .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
 .alert { border-radius: 12px; padding: 12px 14px; margin: 14px 0; font-size: 15px; }
