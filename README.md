@@ -2,14 +2,14 @@
 
 Código-fonte completo e funcional do app **SB Viagens** (empresa Sandra Viagens), pronto para subir no GitHub e publicar no Firebase.
 
-> **O que é isto:** uma recriação completa e funcional do app que rodava no Muse, escrita a partir da especificação verificada (`MODELO-DE-DADOS.md` do pacote anterior) e das 22 ações reais do app original. Não é o código original do Muse (ele não é exportável), e sim um código novo, limpo e completo, que reproduz todas as funcionalidades. Atenção: no modo local existe um login de teste do painel (e-mail "Teste", senha "123") — senha fraca, só para testar; crie o acesso próprio do dono e remova/troque o teste antes de usar com viajantes reais.
+> **O que é isto:** uma recriação completa e funcional do app que rodava no Muse, escrita a partir da especificação verificada (`MODELO-DE-DADOS.md` do pacote anterior) e das 22 ações reais do app original. Não é o código original do Muse (ele não é exportável), e sim um código novo, limpo e completo, que reproduz todas as funcionalidades. Atenção: no modo local existem dois logins de teste — o do painel (e-mail "Teste", senha "123") e o do viajante (e-mail "teste@sbviagens.com", senha "123") — senhas fracas, só para testar; crie o acesso próprio do dono e remova/troque os testes antes de usar com viajantes reais.
 
 ## O que o app faz
 
 - **Viagens únicas de ônibus saindo de Santa Cecília (SC)** — ex.: Beto Carrero, Gramado, Rio de Janeiro. Cada viagem tem data específica e só acontece quando o grupo fecha o número mínimo de pessoas (barra de progresso, quantas confirmaram e quantas faltam).
 - **Página inicial (fundo branco)** mostra as viagens de teste semeadas na primeira abertura (Beto Carrero, Gramado e Rio de Janeiro, todas saindo de Santa Cecília/SC) e depois só as viagens cadastradas no painel — sem filtro de origem/destino/data.
 - **Clicar numa viagem** abre a tela de detalhes: foto, data e horários, seção **"Como vai ser a viagem"** (descrição), o que o ônibus oferece, andamento do grupo, vagas restantes, preço e botão **"Reservar minha vaga"**.
-- **Conta do viajante** com e-mail e senha (nome, CPF, telefone, data de nascimento). As reservas ficam ligadas à conta. Em **"Minhas viagens"** dá para ver e cancelar reservas.
+- **Conta do viajante** com e-mail e senha (nome, CPF, telefone, data de nascimento). As reservas ficam ligadas à conta. Em **"Minhas viagens"** dá para ver e cancelar reservas. A página inicial já abre com as viagens, sem pedir login — o login só é pedido ao reservar ou ao abrir "Minhas viagens" / "Área do viajante". Conta de teste do viajante: e-mail **teste@sbviagens.com**, senha **123** (há um botão "Entrar como viajante de teste" na tela de login; o campo de e-mail exige o e-mail completo com "@").
 - **Mapa de assentos** do ônibus para escolher o lugar.
 - **Pagamento em modo de teste** (Pix ou cartão simulados — nenhum valor real é cobrado). O modo de teste está escrito em toda a tela de pagamento.
 - **Painel do viajante** — entrada discreta **"Área do viajante"** no rodapé: perfil e reservas, com o andamento do grupo de cada viagem.
@@ -56,7 +56,7 @@ Ou, se tiver Node:
 npx serve public
 ```
 
-No modo local, a página inicial já abre com 3 viagens de teste (Beto Carrero, Gramado e Rio de Janeiro, saindo de Santa Cecília/SC), semeadas uma única vez na primeira abertura. Para entrar no painel, crie o acesso do painel em **Administração** (primeiro acesso) ou use o login de teste (e-mail **Teste**, senha **123**); cadastre novas viagens em **Viagens → Nova viagem única**. As viagens de teste podem ser editadas ou excluídas no painel — depois de excluídas, não voltam.
+No modo local, a página inicial já abre com 3 viagens de teste (Beto Carrero, Gramado e Rio de Janeiro, saindo de Santa Cecília/SC), semeadas uma única vez na primeira abertura. Se o navegador já tinha aberto o site antes das viagens de teste existirem e ficou com o banco vazio guardado, o app semeia as viagens ao abrir de novo (basta recarregar a página com a versão nova do código). Para entrar no painel, crie o acesso do painel em **Administração** (primeiro acesso) ou use o login de teste (e-mail **Teste**, senha **123**); para entrar como viajante, use **teste@sbviagens.com** / **123** ou o botão "Entrar como viajante de teste" na tela de login. Cadastre novas viagens em **Viagens → Nova viagem única**. As viagens de teste podem ser editadas ou excluídas no painel — depois de excluídas, não voltam.
 
 > Aviso: no modo local os dados ficam só naquele navegador. Para valer de verdade (vários aparelhos, dados salvos na nuvem), publique no Firebase — abaixo.
 
@@ -112,6 +112,7 @@ O app vem em **modo de teste**: Pix e cartão são simulados e nenhum valor real
 
 - **Nunca** suba senhas, chaves de API, tokens nem dados de clientes no GitHub. O `.gitignore` já bloqueia `.env`, chaves e `serviceAccountKey.json`.
 - Existe um login de teste do painel **só no modo local**: e-mail **Teste** (ou teste@sbviagens.com), senha **123**. É uma senha fraca e fica visível no código — use só para testar, crie o acesso próprio do dono e remova o login de teste antes de usar o site com viajantes reais, porque quem souber essa senha entra no painel e vê os dados dos viajantes.
+- Existe também uma conta de teste do viajante **só no modo local**: e-mail **teste@sbviagens.com**, senha **123** (nome "Teste"). Também é senha fraca e fica visível no código (só o hash SHA-256 dela); use só para testar reservas e pagamentos em modo de teste.
 - As senhas são guardadas com hash (SHA-256 no modo local, bcrypt no servidor) — nunca em texto claro.
 
 ## Diferenças em relação à versão do Muse
