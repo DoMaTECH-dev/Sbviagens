@@ -693,8 +693,16 @@ function tripCard(t) {
 async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
-    <h1>Escolha sua próxima <span class="hl">aventura!</span></h1>
-    <p class="lead">Viva novas experiências, descubra destinos e divirta-se em grupo. Reserve sua vaga, pague por Pix ou cartão e acompanhe a confirmação da viagem quando o grupo atingir o número mínimo de pessoas.</p>
+    <section style="position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:clamp(36px,7vw,90px) 20px;text-align:center;margin:0 0 28px;background:#153d49;color:white">
+      <div aria-hidden="true" style="position:absolute;inset:0;z-index:-2;display:grid;grid-template-columns:repeat(3,1fr)">
+        <div style="background:url('images/gramado.jpg') center/cover no-repeat"></div>
+        <div style="background:url('images/rio-de-janeiro.jpg') center/cover no-repeat"></div>
+        <div style="background:url('images/beto-carrero.jpg') center/cover no-repeat"></div>
+      </div>
+      <div aria-hidden="true" style="position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,28,40,.60),rgba(8,28,40,.85))"></div>
+      <h1 style="color:white;text-align:center;margin:0 auto 16px;max-width:850px">Escolha sua próxima <span style="color:#ffd28a">aventura!</span></h1>
+      <p class="lead" style="color:#fff;text-align:center;margin:0 auto;max-width:680px">Viva novas experiências, descubra destinos e divirta-se em grupo. Reserve sua vaga, pague por Pix ou cartão e acompanhe a confirmação da viagem quando o grupo atingir o número mínimo de pessoas.</p>
+    </section>
     ${alertHtml(msg, "ok")}
     ${trips.length === 0 ? `
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
