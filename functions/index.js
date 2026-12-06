@@ -113,7 +113,9 @@ function validateTripInput(input) {
   t.amenities = Array.isArray(t.amenities) ? t.amenities.filter(Boolean).slice(0, 8).map((a) => String(a).slice(0, 40)) : [];
   t.arriveTime = String(t.arriveTime || "").trim();
   t.arriveNextDay = !!t.arriveNextDay;
-  t.imageUrl = t.imageUrl || null;
+  t.photos = Array.isArray(t.photos) ? t.photos.filter((p) => typeof p === "string" && p.trim()).slice(0, 12) : [];
+  t.imageUrl = t.photos[0] || t.imageUrl || null;
+  if (t.photos.length === 0 && t.imageUrl) t.photos = [t.imageUrl];
   if (!t.arriveTime) {
     const [h, m] = t.departTime.split(":").map(Number);
     const total = h * 60 + m + t.durationMinutes;
