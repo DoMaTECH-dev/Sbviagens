@@ -99,18 +99,21 @@ const TEST_TRIPS = [
     durationMinutes: 180, priceCents: 12990, busClass: "Executivo", totalSeats: 46, minPeople: 20,
     description: "Saída de Santa Cecília (SC) com destino ao Beto Carrero, em Penha (SC). Dia de parque com ônibus executivo, embarque no ponto combinado e paradas programadas no caminho. A viagem só acontece quando o grupo fecha o número mínimo de pessoas — garanta sua vaga e acompanhe o grupo aqui no site.",
     amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"],
+    photos: ["images/beto-carrero.jpg"],
   },
   {
     destination: "Gramado", destinationState: "RS", date: "2026-12-20", departTime: "07:00",
     durationMinutes: 360, priceCents: 18990, busClass: "Executivo", totalSeats: 46, minPeople: 20,
     description: "Saída de Santa Cecília (SC) com destino a Gramado (RS). Viagem de ônibus executivo, com paradas programadas, para curtir a cidade, a gastronomia e os pontos turísticos. A viagem só acontece quando o grupo fecha o número mínimo de pessoas — garanta sua vaga e acompanhe o grupo aqui no site.",
     amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"],
+    photos: ["images/gramado.jpg"],
   },
   {
     destination: "Rio de Janeiro", destinationState: "RJ", date: "2026-12-18", departTime: "00:58",
     durationMinutes: 840, priceCents: 27000, busClass: "Executivo", totalSeats: 46, minPeople: 20,
     description: "Saída de Santa Cecília (SC) com destino ao Rio de Janeiro. Viagem de ônibus executivo, com paradas programadas no caminho. O embarque é no ponto combinado e o grupo só viaja quando fecha o número mínimo de pessoas — garanta sua vaga e acompanhe o grupo aqui no site.",
     amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"],
+    photos: ["images/rio-de-janeiro.jpg"],
   },
 ];
 function seedTestTrips(db) {
@@ -127,6 +130,27 @@ function seedTestTrips(db) {
     return trip;
   });
   db.seededTestTrips = true;
+}
+/* Foto de cada viagem de teste, pelo id determinístico da viagem.
+   Telefones que já semearam as viagens de teste antes de as fotos
+   existirem ficaram com o banco guardado sem foto e o cartão vazio:
+   ao abrir o site, a foto real é completada nessas viagens (só nelas,
+   só quando ainda não têm nenhuma foto — foto que a dona colocou ou
+   editou nunca é trocada). */
+const TEST_TRIP_PHOTOS = Object.fromEntries(
+  TEST_TRIPS.map((t) => [tripIdFor({ origin: ORIGIN, ...t }), t.photos[0]])
+);
+function backfillTestTripPhotos(db) {
+  let changed = false;
+  for (const trip of db.trips || []) {
+    const photo = TEST_TRIP_PHOTOS[trip.id];
+    if (!photo) continue;
+    if (tripPhotos(trip).length) continue;
+    trip.photos = [photo];
+    trip.imageUrl = photo;
+    changed = true;
+  }
+  return changed;
 }
 /* Conta de teste do viajante (modo local): e-mail teste@sbviagens.com,
    senha "123" (nome "Teste"). A senha é guardada só como hash SHA-256
@@ -167,6 +191,7 @@ function loadDb() {
     const db = JSON.parse(raw);
     const out = { trips: db.trips || [], accounts: db.accounts || [], bookings: db.bookings || [], admin: db.admin || null, seededTestTrips: !!db.seededTestTrips };
     if (out.trips.length && !out.seededTestTrips) out.seededTestTrips = true;
+    backfillTestTripPhotos(out);
     if (needsSeed(out)) seedTestTrips(out);
     seedTestTraveler(out);
     saveDb(out);
@@ -1035,7 +1060,7 @@ async function renderAdmin() {
       try {
         await Api.adminCreateTrip({
           token: s.adminToken,
-          trip: { origin: ORIGIN, originState: ORIGIN_STATE, destination: "Rio de Janeiro", destinationState: "RJ", date: "2026-12-18", departTime: "00:58", durationMinutes: 180, priceCents: 27000, busClass: "Executivo", totalSeats: 46, minPeople: 20, description: "Saída de Santa Cecília (SC) com destino ao Rio de Janeiro. Viagem de ônibus executivo, com paradas programadas. O embarque é no ponto combinado e o grupo só viaja quando fecha o número mínimo de pessoas.", amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"] },
+          trip: { origin: ORIGIN, originState: ORIGIN_STATE, destination: "Rio de Janeiro", destinationState: "RJ", date: "2026-12-18", departTime: "00:58", durationMinutes: 180, priceCents: 27000, busClass: "Executivo", totalSeats: 46, minPeople: 20, description: "Saída de Santa Cecília (SC) com destino ao Rio de Janeiro. Viagem de ônibus executivo, com paradas programadas. O embarque é no ponto combinado e o grupo só viaja quando fecha o número mínimo de pessoas.", amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"], photos: ["images/rio-de-janeiro.jpg"], imageUrl: "images/rio-de-janeiro.jpg" },
         });
         render();
       } catch (err) { $("#adminMsg").innerHTML = alertHtml(err.message); }

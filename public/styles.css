@@ -1,4 +1,4 @@
-/* SB Viagens — visual. Fundo azul bem clarinho com desenho de van/ônibus;
+/* SB Viagens — visual. Fundo azul bem clarinho, liso, sem desenhos;
    cartões brancos por cima. */
 :root {
   --bg: #eef6fb;
@@ -22,12 +22,6 @@
 html, body { margin: 0; padding: 0; }
 body {
   background-color: var(--bg);
-  /* Padrão sutil e repetido de vanzinha/ônibus em desenho, bem clarinho:
-     traço azul bem suave, opacidade baixa, espaçado — não briga com os
-     cartões brancos. Dois desenhos por ladrilho, em diagonal. */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180' viewBox='0 0 240 180'%3E%3Cg fill='none' stroke='%23a8cfe6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' opacity='0.55'%3E%3Crect x='18' y='38' width='92' height='42' rx='12'/%3E%3Cpath d='M18 58h92M42 38v42M66 38v42'/%3E%3Ccircle cx='40' cy='84' r='7' fill='%23a8cfe6' stroke='none'/%3E%3Ccircle cx='88' cy='84' r='7' fill='%23a8cfe6' stroke='none'/%3E%3C/g%3E%3Cg fill='none' stroke='%23bcdcf0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' opacity='0.5'%3E%3Cpath d='M138 118h56a10 10 0 0 1 10 10v14h-76v-14a10 10 0 0 1 10-10z'/%3E%3Cpath d='M138 132h76M158 118v24M178 118v24'/%3E%3Ccircle cx='156' cy='146' r='6' fill='%23bcdcf0' stroke='none'/%3E%3Ccircle cx='188' cy='146' r='6' fill='%23bcdcf0' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 240px 180px;
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
@@ -41,7 +35,7 @@ label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 5px; }
 img { max-width: 100%; display: block; }
 
 .container { max-width: 880px; margin: 0 auto; padding: 20px 16px 48px; }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; padding: 14px 20px; max-width: 920px; margin: 0 auto; background: #fff; border-bottom: 1px solid #eef1f3; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; padding: 14px 20px; max-width: 920px; margin: 0 auto; background: transparent; border-bottom: none; }
 .logo-block { display: flex; flex-direction: column; line-height: 1.1; text-decoration: none; flex-shrink: 0; min-width: 0; }
 .logo { font-size: 28px; font-weight: 800; color: var(--text); text-decoration: none; white-space: nowrap; }
 .logo span { color: var(--accent-2); }
