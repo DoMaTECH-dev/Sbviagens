@@ -586,13 +586,15 @@ async function refreshMe() {
 }
 function renderNav() {
   const s = getSession();
-  nav.innerHTML = `
-    <button type="button" class="tab ${route.name === "home" ? "active" : ""}" data-go="home">Viagens</button>
-    <button type="button" class="tab ${route.name === "mine" ? "active" : ""}" data-go="mine">Minhas viagens</button>
-    ${meAccount ? `<span class="small" style="align-self:center">Olá, ${esc(meAccount.name.split(" ")[0])}</span>
-      <button type="button" class="tab" id="logoutBtn">Sair</button>`
-      : `<button type="button" class="tab ${route.name === "auth" ? "active" : ""}" data-go="auth">Entrar</button>
-      <button type="button" class="btn orange small" id="createAccountBtn" style="margin:0">Criar conta</button>`}`;
+  // Cabeçalho exatamente como no app do Muse: só logo à esquerda e,
+  // deslogado, "Entrar" (texto) + "Criar conta" (laranja) à direita.
+  // Sem botões "Viagens" / "Minhas viagens" no cabeçalho.
+  nav.innerHTML = meAccount
+    ? `<button type="button" class="nav-link" data-go="mine">Minhas viagens</button>
+      <span class="small nav-name">Olá, ${esc(meAccount.name.split(" ")[0])}</span>
+      <button type="button" class="nav-link" id="logoutBtn">Sair</button>`
+    : `<button type="button" class="nav-link ${route.name === "auth" ? "active" : ""}" data-go="auth">Entrar</button>
+      <button type="button" class="btn orange small" id="createAccountBtn" style="margin:0">Criar conta</button>`;
   nav.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go({ name: b.dataset.go })));
   const ca = $("#createAccountBtn");
   if (ca) ca.addEventListener("click", () => go({ name: "auth", mode: "register" }));
