@@ -1,7 +1,7 @@
 /* ============================================================================
    SB Viagens — Cloud Functions (servidor do app no Firebase)
    ----------------------------------------------------------------------------
-   As 23 ações do app, como endpoints HTTP POST /<ação> com JSON.
+   As 22 ações do app, como endpoints HTTP POST /<ação> com JSON.
    O navegador chama estas funções quando `functionsBaseUrl` está preenchido
    em `public/firebase-config.js`; sem isso, o app usa o modo local.
    Dados no Firestore:
@@ -121,37 +121,6 @@ function validateTripInput(input) {
     t.arriveNextDay = total >= 24 * 60;
   }
   return t;
-}
-
-/* ------------------------------ Assistente IA (regras) ------------------------------ */
-function assistantReply(message, trips, myBookings) {
-  const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const nmsg = norm(message || "");
-  const fmtTrip = (t) => `${t.origin} → ${t.destination} — ${fmtDate(t.date)} às ${t.departTime}, ${money(t.priceCents)}, ${t.confirmedPeople}/${t.minPeople} confirmados (${t.groupStatus === "confirmada" ? "viagem confirmada" : "faltam " + t.peopleNeeded + " pessoas"})`;
-  if (/(minha reserva|meu codigo|codigo da passagem|acompanhar)/.test(nmsg)) {
-    if (!myBookings.length) return "Você ainda não tem reservas ativas. Depois de reservar, é aqui que eu acompanho sua viagem: código da passagem, assento, data e o andamento do grupo.";
-    return "Suas reservas ativas:\n" + myBookings.map((b) => `• ${b.trip ? b.trip.destination : ""} — ${b.trip ? fmtDate(b.trip.date) : ""} — assento ${b.seat} — código ${b.code} — ${b.paymentStatus === "pago" ? "Pago" : "Pendente"}`).join("\n");
-  }
-  if (/(mais barat|menor preco|barato)/.test(nmsg) && trips.length) {
-    const t = [...trips].sort((a, b) => a.priceCents - b.priceCents)[0];
-    return "A viagem mais barata agora é:\n" + fmtTrip(t) + "\nQuer que eu explique como ela vai ser? É só clicar nela na página inicial.";
-  }
-  const found = trips.find((t) => nmsg.includes(norm(t.destination)));
-  if (found) return "Encontrei esta viagem para " + found.destination + ":\n" + fmtTrip(found) + (found.description ? "\n\nComo vai ser: " + found.description : "\n\nA descrição de como vai ser a viagem está na tela de detalhes dela.");
-  if (/(quais|que viagens|lista|opcoes|destino)/.test(nmsg)) {
-    if (!trips.length) return "No momento não há viagens cadastradas. Assim que o dono cadastrar uma viagem no painel, ela aparece aqui e na página inicial.";
-    return "Estas são as viagens disponíveis, todas saindo de Santa Cecília (SC):\n" + trips.map((t) => "• " + fmtTrip(t)).join("\n");
-  }
-  if (/(como funciona|como reservo|reservar|pagar|pagamento|pix)/.test(nmsg)) {
-    return "Funciona assim: você cria sua conta com e-mail e senha, escolhe a viagem, clica nela para ver como vai ser, escolhe o assento no mapa do ônibus e paga por Pix ou cartão dentro do app (modo de teste, nenhum valor real é cobrado). A viagem só acontece quando o grupo fecha o número mínimo de pessoas — você acompanha tudo em “Minhas viagens”.";
-  }
-  if (/(grupo|fecha|minimo|quando acontece|confirmada)/.test(nmsg)) {
-    if (!trips.length) return "Cada viagem só acontece quando o grupo fecha o número mínimo de pessoas. No momento não há viagens cadastradas.";
-    return "Cada viagem só acontece quando o grupo fecha o mínimo. Andamento agora:\n" + trips.map((t) => "• " + fmtTrip(t)).join("\n");
-  }
-  if (/(ola|oi|bom dia|boa tarde|boa noite)/.test(nmsg)) return "Olá! Eu sou o Assistente IA da SB Viagens. Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e acompanhar sua viagem. Para onde você quer ir?";
-  if (!trips.length) return "Posso ajudar com viagens, reservas e pagamentos. No momento não há viagens cadastradas — me pergunte de novo quando houver, ou pergunte como funciona a reserva.";
-  return "Posso ajudar você a escolher uma viagem, explicar como funciona a reserva e o grupo, ou acompanhar sua reserva. Me diga um destino — por exemplo, Beto Carrero, Gramado ou Rio de Janeiro — ou pergunte “quais viagens tem?”.";
 }
 
 /* ------------------------------ rotas ------------------------------ */
@@ -292,20 +261,6 @@ app.post("/cancelbooking", async (req, res) => {
     await doc.ref.update({ cancelled: true });
     return res.json({ ok: true });
   } catch (e) { return err(res, e.status || 500, e.message); }
-});
-
-// askassistant — Assistente IA do app (regras sobre o catálogo e as reservas)
-app.post("/askassistant", async (req, res) => {
-  try {
-    const trips = await allTrips(); const bookings = await allBookings();
-    const list = trips.filter((t) => !t.cancelled).map((t) => publicTrip(t, bookings));
-    let myBookings = [];
-    const session = await getSessionDoc(req.body.token);
-    if (session && session.type === "traveler") {
-      myBookings = bookings.filter((b) => b.accountId === session.ref && !b.cancelled).map((b) => publicBooking(b, trips, bookings));
-    }
-    return res.json({ ok: true, reply: assistantReply(req.body.message || "", list, myBookings) });
-  } catch (e) { return err(res, 500, e.message); }
 });
 
 // adminstatus — diz se o acesso do painel já foi criado
