@@ -1,0 +1,19 @@
+# Dependências
+node_modules/
+package-lock.json
+
+# Firebase local
+.firebase/
+.firebaserc
+
+# Chaves e segredos — nunca subir no GitHub
+*.pem
+*.key
+.env
+.env.*
+serviceAccountKey.json
+firebase-adminsdk-*.json
+
+# Sistema
+.DS_Store
+Thumbs.db
