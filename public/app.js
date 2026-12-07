@@ -793,6 +793,36 @@ async function renderHome(msg) {
   app.innerHTML = `
     <div class="home-intro">
     <h1>Escolha sua próxima <span class="hl">aventura!</span></h1>
+    <div class="coaster" aria-hidden="true">
+      <svg viewBox="0 0 340 100" role="img" aria-label="Montanha-russa">
+        <path id="coasterTrack" d="M6 84 L96 84 A26 26 0 1 1 148 84 L210 84 C 240 84, 250 40, 280 40 C 306 40, 316 58, 334 62" fill="none" stroke="#0a2e37" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#0a2e37" stroke-width="3" stroke-linecap="round">
+          <line x1="30" y1="84" x2="30" y2="97"/><line x1="70" y1="84" x2="70" y2="97"/>
+          <line x1="122" y1="84" x2="122" y2="97"/><line x1="180" y1="84" x2="180" y2="97"/>
+          <line x1="230" y1="84" x2="230" y2="97"/><line x1="300" y1="58" x2="300" y2="97"/>
+        </g>
+        <g>
+          <animateMotion dur="7s" repeatCount="indefinite" rotate="auto"><mpath href="#coasterTrack"/></animateMotion>
+          <rect x="-17" y="-13" width="34" height="13" rx="5" fill="#e8590c" stroke="#c94a08" stroke-width="1.5"/>
+          <circle cx="-9" cy="2" r="3.5" fill="#0a2e37"/><circle cx="9" cy="2" r="3.5" fill="#0a2e37"/>
+          <circle cx="-7" cy="-21" r="4.5" fill="#ffd9b3"/><circle cx="7" cy="-21" r="4.5" fill="#ffd9b3"/>
+          <g stroke="#0a2e37" stroke-width="2" stroke-linecap="round">
+            <line x1="-10" y1="-17" x2="-14" y2="-27"/><line x1="-4" y1="-17" x2="0" y2="-27"/>
+            <line x1="4" y1="-17" x2="0" y2="-27"/><line x1="10" y1="-17" x2="14" y2="-27"/>
+          </g>
+        </g>
+        <g>
+          <animateMotion dur="7s" begin="-3.5s" repeatCount="indefinite" rotate="auto"><mpath href="#coasterTrack"/></animateMotion>
+          <rect x="-17" y="-13" width="34" height="13" rx="5" fill="#0a2e37" stroke="#062025" stroke-width="1.5"/>
+          <circle cx="-9" cy="2" r="3.5" fill="#e8590c"/><circle cx="9" cy="2" r="3.5" fill="#e8590c"/>
+          <circle cx="-7" cy="-21" r="4.5" fill="#ffd9b3"/><circle cx="7" cy="-21" r="4.5" fill="#ffd9b3"/>
+          <g stroke="#e8590c" stroke-width="2" stroke-linecap="round">
+            <line x1="-10" y1="-17" x2="-14" y2="-27"/><line x1="-4" y1="-17" x2="0" y2="-27"/>
+            <line x1="4" y1="-17" x2="0" y2="-27"/><line x1="10" y1="-17" x2="14" y2="-27"/>
+          </g>
+        </g>
+      </svg>
+    </div>
     <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
     </div>
     ${alertHtml(msg, "ok")}
