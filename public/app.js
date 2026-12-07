@@ -860,14 +860,31 @@ async function renderTripDetail(tripId) {
 }
 
 /* ------------------------------ login / cadastro ------------------------------ */
+
+/* Quando o acesso do login passa: fumaça atrás do ônibus, ele arranca
+   para a frente e só então abre a tela seguinte. */
+function busDepart(next) {
+  const bus = document.querySelector(".cartoon-bus");
+  const form = document.querySelector("#authForm");
+  if (!bus) return next();
+  bus.classList.add("departing");
+  if (form) form.classList.add("leaving");
+  setTimeout(next, 1250);
+}
+
 function renderAuth(mode, msg) {
   const isLogin = mode !== "register";
   app.innerHTML = `
-    <h1>${isLogin ? "Entrar" : "Criar sua conta"}</h1>
+    <h1${isLogin ? "" : ' class="register-title"'}>${isLogin ? "Entrar" : "Criar sua conta"}</h1>
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
     <div class="cartoon-bus" aria-hidden="true">
       <svg viewBox="0 0 340 140" role="img" aria-label="Ônibus da SB Turismo">
+        <g class="smoke" aria-hidden="true">
+          <circle class="puff p1" cx="10" cy="118" r="7" fill="#c9ced2"/>
+          <circle class="puff p2" cx="17" cy="121" r="5" fill="#d8dde0"/>
+          <circle class="puff p3" cx="5" cy="115" r="6" fill="#c9ced2"/>
+        </g>
         <rect x="12" y="22" width="316" height="86" rx="20" fill="#e8590c" stroke="#c94a08" stroke-width="3"/>
         <rect x="30" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
         <rect x="108" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
@@ -945,7 +962,7 @@ function renderAuth(mode, msg) {
     testBtn.textContent = "Entrar como viajante de teste";
     testBtn.addEventListener("click", async () => {
       const box = $("#authMsg");
-      try { await Api.login({ email: "teste@sbviagens.com", password: "123" }); go({ name: "home" }); }
+      try { await Api.login({ email: "teste@sbviagens.com", password: "123" }); busDepart(() => go({ name: "home" })); }
       catch (err) { box.innerHTML = alertHtml(err.message); }
     });
     $("#authForm").appendChild(testBtn);
@@ -957,13 +974,13 @@ function renderAuth(mode, msg) {
       const email = $("#fEmail").value, password = $("#fPass").value;
       if (isLogin) {
         await Api.login({ email, password });
-        go({ name: "home" });
+        busDepart(() => go({ name: "home" }));
       } else {
         await Api.register({
           name: $("#fName").value, email, password,
           cpf: $("#fCpf").value, phone: $("#fPhone").value, birthDate: $("#fBirth").value,
         });
-        go({ name: "home" });
+        busDepart(() => go({ name: "home" }));
       }
     } catch (err) { box.innerHTML = alertHtml(err.message); }
   });

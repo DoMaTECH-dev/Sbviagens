@@ -282,3 +282,20 @@ td, th { overflow-wrap: anywhere; }
 
 /* O ônibus entra da esquerda sem criar rolagem horizontal na tela de login. */
 #app { overflow-x: clip; }
+
+/* Quando o acesso do login passa: fumaça sai de trás do ônibus, ele
+   arranca para a frente e só então o painel abre. */
+.cartoon-bus.departing { animation: busDepart 1.25s ease-in .1s both; }
+@keyframes busDepart { from { transform: translateX(0); } to { transform: translateX(120vw); } }
+.smoke .puff { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.cartoon-bus.departing .puff { animation: puff .9s ease-out both; }
+.cartoon-bus.departing .puff.p2 { animation-delay: .18s; }
+.cartoon-bus.departing .puff.p3 { animation-delay: .36s; }
+@keyframes puff { 0% { opacity: 0; transform: translate(0,0) scale(.4); } 25% { opacity: .85; } 100% { opacity: 0; transform: translate(-52px,-30px) scale(1.7); } }
+.leaving { opacity: 0 !important; transition: opacity .35s ease; }
+@media (prefers-reduced-motion: reduce) { .cartoon-bus.departing, .cartoon-bus.departing .puff { animation: none; } }
+
+/* No celular, o título "Criar sua conta" não aparece na tela de cadastro. */
+@media (max-width: 600px) {
+  .register-title { display: none; }
+}
