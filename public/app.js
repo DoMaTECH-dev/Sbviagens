@@ -1056,9 +1056,9 @@ async function renderAdmin() {
         </article>`).join("")}`;
   } else if (adminTab === "viajantes") {
     body = travelers.length === 0 ? `<div class="card"><p>Nenhum viajante cadastrado ainda.</p></div>` : `
-      <table><thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>CPF</th></tr></thead><tbody>
-      ${travelers.map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.email)}</td><td>${esc(a.phone)}</td><td>${esc(a.cpf)}</td></tr>`).join("")}
-      </tbody></table>`;
+      <div class="table-scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>CPF</th></tr></thead><tbody>
+      ${travelers.map((a) => `<tr><td data-label="Nome">${esc(a.name)}</td><td data-label="E-mail">${esc(a.email)}</td><td data-label="Telefone">${esc(a.phone)}</td><td data-label="CPF">${esc(a.cpf)}</td></tr>`).join("")}
+      </tbody></table></div>`;
   }
 
   app.innerHTML = `
@@ -1147,9 +1147,9 @@ function renderAdminDetail(detail, data) {
   }
   if (detail.kind === "travelers") {
     return `<h2>Viajantes cadastrados (${travelers.length})</h2>` + (travelers.length ? `
-      <table><thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>CPF</th></tr></thead><tbody>
-      ${travelers.map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.email)}</td><td>${esc(a.phone)}</td><td>${esc(a.cpf)}</td></tr>`).join("")}
-      </tbody></table>` : `<p class="muted">Nenhum viajante cadastrado.</p>`);
+      <div class="table-scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>CPF</th></tr></thead><tbody>
+      ${travelers.map((a) => `<tr><td data-label="Nome">${esc(a.name)}</td><td data-label="E-mail">${esc(a.email)}</td><td data-label="Telefone">${esc(a.phone)}</td><td data-label="CPF">${esc(a.cpf)}</td></tr>`).join("")}
+      </tbody></table></div>` : `<p class="muted">Nenhum viajante cadastrado.</p>`);
   }
   if (detail.kind === "revenue") {
     const paid = bookings.filter((b) => !b.cancelled && b.paymentStatus === "pago");
@@ -1169,13 +1169,13 @@ function renderAdminDetail(detail, data) {
 
 function bookingTable(list, withTrip) {
   if (!list.length) return `<p class="muted">Nenhuma reserva.</p>`;
-  return `<table><thead><tr><th>Cliente</th><th>Viagem</th><th>Assento</th><th>Código</th><th>Valor</th><th>Pagamento</th></tr></thead><tbody>
+  return `<div class="table-scroll"><table><thead><tr><th>Cliente</th><th>Viagem</th><th>Assento</th><th>Código</th><th>Valor</th><th>Pagamento</th></tr></thead><tbody>
     ${list.map((b) => `<tr>
-      <td>${esc(b.traveler.name)}<br><span class="small muted">${esc(b.traveler.phone)} · ${esc(b.traveler.email)}</span></td>
-      <td>${b.trip ? esc(b.trip.destination) + " — " + fmtDate(b.trip.date) : "—"}</td>
-      <td>${b.seat}</td><td>${esc(b.code)}</td><td>${money(b.amountCents)}</td>
-      <td><span class="badge ${b.paymentStatus}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span></td>
-    </tr>`).join("")}</tbody></table>`;
+      <td data-label="Cliente">${esc(b.traveler.name)}<br><span class="small muted">${esc(b.traveler.phone)} · ${esc(b.traveler.email)}</span></td>
+      <td data-label="Viagem">${b.trip ? esc(b.trip.destination) + " — " + fmtDate(b.trip.date) : "—"}</td>
+      <td data-label="Assento">${b.seat}</td><td data-label="Código">${esc(b.code)}</td><td data-label="Valor">${money(b.amountCents)}</td>
+      <td data-label="Pagamento"><span class="badge ${b.paymentStatus}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span></td>
+    </tr>`).join("")}</tbody></table></div>`;
 }
 
 async function bindPassengers(tripId) {
