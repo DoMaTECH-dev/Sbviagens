@@ -7,8 +7,8 @@
    as viagens (nunca com uma tela de login): o login só é pedido ao
    reservar ou ao abrir "Minhas viagens" / "Área do viajante". No modo
    local, na primeira abertura, são semeadas 3 viagens de teste saindo
-   de Santa Cecília (SC) e existe uma conta de teste do viajante (e-mail
-   "teste@sbviagens.com", senha "123") — senha fraca, só para testar.
+   de Santa Cecília (SC). Não há conta de teste: o viajante cria a
+   própria conta em "Criar conta" (o login de teste foi removido).
    ESTE SITE É SÓ DO CLIENTE: não há administração aqui — nenhuma rota,
    tela, botão ou chamada de administração. O painel de administração
    mora num site separado (SB Turismo Admin).
@@ -155,21 +155,6 @@ function backfillTestTripPhotos(db) {
   }
   return changed;
 }
-/* Conta de teste do viajante (modo local): e-mail teste@sbviagens.com,
-   senha "123" (nome "Teste"). A senha é guardada só como hash SHA-256
-   (sha256("123") = a665a459...7a27ae3). O viajante de teste serve para
-   entrar, reservar e pagar em modo de teste. É uma senha fraca, só para
-   testar: no cadastro normal
-   a senha precisa ter pelo menos 6 caracteres. */
-const TEST_TRAVELER = {
-  name: "Teste", email: "teste@sbviagens.com",
-  passHash: "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3",
-  cpf: "123.456.789-09", phone: "(49) 99999-9999", birthDate: "1990-01-01",
-};
-function seedTestTraveler(db) {
-  if (db.accounts.some((a) => a.email === TEST_TRAVELER.email)) return;
-  db.accounts.push({ id: "test_traveler", ...TEST_TRAVELER, createdAt: new Date().toISOString() });
-}
 /* Banco vazio de verdade (sem viagens, sem contas e sem reservas)
    = primeira abertura: semeia as viagens de teste mesmo
    que a marcação antiga diga que já foram semeadas. Isso repara celulares
@@ -187,7 +172,6 @@ function loadDb() {
     if (!raw) {
       const db = emptyDb();
       seedTestTrips(db);
-      seedTestTraveler(db);
       saveDb(db);
       return db;
     }
@@ -196,13 +180,11 @@ function loadDb() {
     if (out.trips.length && !out.seededTestTrips) out.seededTestTrips = true;
     backfillTestTripPhotos(out);
     if (needsSeed(out)) seedTestTrips(out);
-    seedTestTraveler(out);
     saveDb(out);
     return out;
   } catch {
     const db = emptyDb();
     seedTestTrips(db);
-    seedTestTraveler(db);
     try { saveDb(db); } catch {}
     return db;
   }
@@ -1050,7 +1032,7 @@ function renderAuth(mode, msg) {
         <label for="fPhone">Telefone / WhatsApp</label>
         <input id="fPhone" required inputmode="tel" placeholder="(49) 99999-9999">`}
       <label for="fEmail">E-mail</label>
-      <input id="fEmail" type="email" required autocomplete="email" placeholder="${FIREBASE ? "voce@email.com" : "teste@sbviagens.com"}">
+      <input id="fEmail" type="email" required autocomplete="email" placeholder="voce@email.com">
       <label for="fPass">Senha</label>
       <input id="fPass" type="password" required minlength="6" autocomplete="${isLogin ? "current-password" : "new-password"}">
       <button type="submit" class="btn">${isLogin ? "Entrar" : "Criar conta e entrar"}</button>
@@ -1059,28 +1041,6 @@ function renderAuth(mode, msg) {
         : `Já tem conta? <button type="button" class="linklike" id="switchAuth">Entrar</button>`}</p>
     </form>`;
   $("#switchAuth").addEventListener("click", () => renderAuth(isLogin ? "register" : "login"));
-  /* Login de teste do viajante — SÓ no modo local. No modo Firebase não
-     existe conta de teste: o viajante cria a própria conta em "Criar conta"
-     (nenhuma senha é criada no navegador com valor fixo). */
-  if (isLogin && !FIREBASE) {
-    // Login de teste do viajante: o campo de e-mail é type="email", então
-    // "teste" sozinho é bloqueado pelo navegador ("inclua um @"). O botão
-    // abaixo entra direto com o e-mail completo, sem precisar digitar.
-    const hint = document.createElement("p");
-    hint.className = "small";
-    hint.innerHTML = `Para testar, use o e-mail completo <strong>teste@sbviagens.com</strong> e a senha <strong>123</strong>.`;
-    $("#authForm").appendChild(hint);
-    const testBtn = document.createElement("button");
-    testBtn.type = "button";
-    testBtn.className = "btn secondary";
-    testBtn.textContent = "Entrar como viajante de teste";
-    testBtn.addEventListener("click", async () => {
-      const box = $("#authMsg");
-      try { await Api.login({ email: "teste@sbviagens.com", password: "123" }); busDepart(() => go({ name: "home" })); }
-      catch (err) { box.innerHTML = alertHtml(err.message); }
-    });
-    $("#authForm").appendChild(testBtn);
-  }
   $("#authForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const box = $("#authMsg");
