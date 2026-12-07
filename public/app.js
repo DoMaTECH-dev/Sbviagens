@@ -879,12 +879,16 @@ function renderAuth(mode, msg) {
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
     <div class="cartoon-bus" aria-hidden="true">
-      <svg viewBox="0 0 340 140" role="img" aria-label="Ônibus da SB Turismo">
+      <svg viewBox="-30 -5 370 150" role="img" aria-label="Ônibus da SB Turismo">
+        <rect x="6" y="102" width="16" height="9" rx="4" fill="#3a3a3a"/>
         <g class="smoke" aria-hidden="true">
-          <circle class="puff p1" cx="10" cy="118" r="7" fill="#c9ced2"/>
-          <circle class="puff p2" cx="17" cy="121" r="5" fill="#d8dde0"/>
-          <circle class="puff p3" cx="5" cy="115" r="6" fill="#c9ced2"/>
+          <circle class="puff p1" cx="12" cy="106" r="13" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
+          <circle class="puff p2" cx="10" cy="108" r="15" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
+          <circle class="puff p3" cx="14" cy="105" r="12" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
+          <circle class="puff p4" cx="11" cy="107" r="14" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
+          <circle class="puff p5" cx="13" cy="107" r="11" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
         </g>
+
         <rect x="12" y="22" width="316" height="86" rx="20" fill="#e8590c" stroke="#c94a08" stroke-width="3"/>
         <rect x="30" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
         <rect x="108" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
@@ -1159,7 +1163,6 @@ function renderLegal(doc) {
 /* ------------------------------ início ------------------------------ */
 document.addEventListener("DOMContentLoaded", () => {
   $("#logoHome").addEventListener("click", (e) => { e.preventDefault(); go({ name: "home" }); });
-  $("#footerTravelerBtn").addEventListener("click", () => go({ name: "traveler" }));
   $("#footerPrivacyBtn").addEventListener("click", () => go({ name: "legal", doc: "privacy" }));
   $("#footerCookiesBtn").addEventListener("click", () => go({ name: "legal", doc: "cookies" }));
   $("#footerLgpdBtn").addEventListener("click", () => go({ name: "legal", doc: "lgpd" }));

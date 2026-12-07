@@ -28,7 +28,12 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 16px;
   line-height: 1.55;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
+#app { flex: 1; }
+.footer { margin-top: auto; }
 a { color: var(--accent); }
 /* Mosaico de turismo ao fundo: grade densa de azulejos de fotos, FIXA,
    cobrindo a página inteira (position: fixed, inset: 0, 100% da altura,
@@ -287,17 +292,16 @@ td, th { overflow-wrap: anywhere; }
    arranca para a frente e só então o painel abre. */
 .cartoon-bus.departing { animation: busDepart 1.25s ease-in .1s both; }
 @keyframes busDepart { from { transform: translateX(0); } to { transform: translateX(120vw); } }
-.smoke .puff { opacity: 0; transform-box: fill-box; transform-origin: center; animation: puff .9s ease-out both; }
-.smoke .puff.p1 { animation-delay: .2s; }
-.smoke .puff.p2 { animation-delay: .7s; }
-.smoke .puff.p3 { animation-delay: 1.2s; }
-.cartoon-bus.departing .puff { animation: puff .9s ease-out both; }
-.cartoon-bus.departing .puff.p1 { animation-delay: 0s; }
-.cartoon-bus.departing .puff.p2 { animation-delay: .18s; }
-.cartoon-bus.departing .puff.p3 { animation-delay: .36s; }
-@keyframes puff { 0% { opacity: 0; transform: translate(0,0) scale(.4); } 25% { opacity: .85; } 100% { opacity: 0; transform: translate(-52px,-30px) scale(1.7); } }
+/* Fumaça branca do escapamento, como se o motor estivesse ligado: sai sem parar. */
+.smoke .puff { opacity: 0; transform-box: fill-box; transform-origin: center; animation: smokeIdle 1.8s ease-out infinite; }
+.smoke .puff.p1 { animation-delay: 0s; }
+.smoke .puff.p2 { animation-delay: .35s; }
+.smoke .puff.p3 { animation-delay: .7s; }
+.smoke .puff.p4 { animation-delay: 1.05s; }
+.smoke .puff.p5 { animation-delay: 1.4s; }
+@keyframes smokeIdle { 0% { opacity: 0; transform: translate(0,0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-14px,-56px) scale(2.6); } }
 .leaving { opacity: 0 !important; transition: opacity .35s ease; }
-@media (prefers-reduced-motion: reduce) { .cartoon-bus.departing, .cartoon-bus.departing .puff { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cartoon-bus.departing, .smoke .puff { animation: none; } }
 
 /* No celular, o título "Criar sua conta" não aparece na tela de cadastro. */
 @media (max-width: 600px) {
