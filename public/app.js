@@ -866,7 +866,8 @@ function renderAuth(mode, msg) {
     <h1>${isLogin ? "Entrar" : "Criar sua conta"}</h1>
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
-    <form id="authForm" class="card">
+    <form id="authForm" class="card auth-anim">
+      <span class="login-bus" aria-hidden="true">🚌</span>
       ${isLogin ? "" : `
         <label for="fName">Nome completo</label>
         <input id="fName" required minlength="3" maxlength="120" autocomplete="name">
