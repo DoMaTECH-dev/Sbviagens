@@ -657,6 +657,7 @@ async function render() {
     else if (route.name === "booking") await renderBooking(route.tripId);
     else if (route.name === "mine") await renderMyTrips();
     else if (route.name === "traveler") await renderTravelerArea();
+    else if (route.name === "legal") renderLegal(route.doc || "privacy");
     else if (route.name === "admin") await renderAdmin();
     else await renderHome();
   } catch (e) {
@@ -693,16 +694,9 @@ function tripCard(t) {
 async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
-    <section style="position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:clamp(36px,7vw,90px) 20px;text-align:center;margin:0 0 28px;background:#153d49;color:white">
-      <div aria-hidden="true" style="position:absolute;inset:0;z-index:-2;display:grid;grid-template-columns:repeat(3,1fr)">
-        <div style="background:url('images/gramado.jpg') center/cover no-repeat"></div>
-        <div style="background:url('images/rio-de-janeiro.jpg') center/cover no-repeat"></div>
-        <div style="background:url('images/beto-carrero.jpg') center/cover no-repeat"></div>
-      </div>
-      <div aria-hidden="true" style="position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,28,40,.60),rgba(8,28,40,.85))"></div>
-      <h1 style="color:white;text-align:center;margin:0 auto 16px;max-width:850px">Escolha sua próxima <span style="color:#ffd28a">aventura!</span></h1>
-      <p class="lead" style="color:#fff;text-align:center;margin:0 auto;max-width:680px">Viva novas experiências, descubra destinos e divirta-se em grupo. Reserve sua vaga, pague por Pix ou cartão e acompanhe a confirmação da viagem quando o grupo atingir o número mínimo de pessoas.</p>
-    </section>
+    <p><span class="seal">Saídas de Santa Cecília (SC)</span></p>
+    <h1>Escolha sua próxima <span class="hl">viagem em grupo</span></h1>
+    <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
     ${alertHtml(msg, "ok")}
     ${trips.length === 0 ? `
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
@@ -961,6 +955,48 @@ async function renderTravelerArea() {
 }
 
 /* ------------------------------ painel de administração ------------------------------ */
+/* ------------------------------ páginas do rodapé ------------------------------ */
+/* Textos curtos de Política de Privacidade, Política de Cookies e FAQ – LGPD,
+   abertos pelos links do rodapé. */
+const LEGAL_DOCS = {
+  privacy: {
+    title: "Política de Privacidade",
+    body: `
+      <p>A SB Viagens coleta apenas os dados necessários para a sua reserva: nome, CPF, telefone, e-mail e data de nascimento.</p>
+      <p>Esses dados são usados somente para identificar você, confirmar a sua vaga na viagem, organizar o grupo e entrar em contato sobre a viagem.</p>
+      <p>Não vendemos nem compartilhamos os seus dados com terceiros para propaganda. Os dados ficam guardados apenas enquanto forem necessários para a viagem e para o atendimento depois dela.</p>`,
+  },
+  cookies: {
+    title: "Política de Cookies",
+    body: `
+      <p>Este site usa apenas recursos essenciais para funcionar: o armazenamento local do navegador guarda a sua sessão (login) e os dados da sua reserva enquanto você navega.</p>
+      <p>Não usamos cookies de publicidade nem de rastreamento de terceiros.</p>
+      <p>Se você limpar os dados do navegador, precisará entrar novamente na sua conta — as suas reservas continuam salvas no sistema.</p>`,
+  },
+  lgpd: {
+    title: "Perguntas Frequentes – LGPD",
+    body: `
+      <h2>O que é a LGPD?</h2>
+      <p>A Lei Geral de Proteção de Dados (Lei nº 13.709/2018) protege os seus dados pessoais e garante os seus direitos sobre eles.</p>
+      <h2>Quais direitos eu tenho sobre os meus dados?</h2>
+      <ul>
+        <li><strong>Acesso:</strong> saber quais dados seus estão guardados.</li>
+        <li><strong>Correção:</strong> pedir a correção de dados errados ou desatualizados.</li>
+        <li><strong>Exclusão:</strong> pedir a exclusão dos seus dados, quando não houver mais motivo para guardá-los.</li>
+        <li><strong>Revogação:</strong> retirar o consentimento dado para o uso dos seus dados.</li>
+      </ul>
+      <h2>Como faço um pedido sobre os meus dados?</h2>
+      <p>Fale com a SB Viagens pelas nossas redes sociais ou diretamente com a equipe da viagem. Atendemos pedidos de acesso, correção e exclusão de dados pessoais.</p>`,
+  },
+};
+function renderLegal(doc) {
+  const d = LEGAL_DOCS[doc] || LEGAL_DOCS.privacy;
+  app.innerHTML = `<div class="legal"><button type="button" class="btn back" id="legalBack"><span class="back-arrow">←</span> Voltar para as viagens</button>
+    <h1>${d.title}</h1>${d.body}
+    <p class="muted">SB Viagens — viagens únicas de ônibus saindo de Santa Cecília (SC).</p></div>`;
+  $("#legalBack").addEventListener("click", () => go({ name: "home" }));
+}
+
 async function renderAdmin() {
   const s = getSession();
   // TEMPORÁRIO — login do painel desativado para teste (ver
@@ -1025,21 +1061,19 @@ async function renderAdmin() {
   }
 
   app.innerHTML = `
-    <h1 style="text-align:center">Painel de administração</h1>
+    <button type="button" class="btn back" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar ao site</button>
+    <h1>Painel de administração</h1>
     ${(ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE)
-      ? ""
+      ? `<p class="alert info">⚠️ Acesso livre para teste — o login do painel está desativado temporariamente. Qualquer pessoa que abrir o site entra aqui. Reative o login antes do uso real.</p>`
       : `<p class="muted">Logado como ${esc(adminEmail || "")}</p>`}
     ${adminDetail ? `<button type="button" class="btn back small" id="backAdminBtn"><span class="back-arrow" aria-hidden="true">←</span> Voltar</button>` : ""}
-    <div class="tabs" style="justify-content:center">
+    <div class="tabs">
       <button type="button" class="tab ${adminTab === "resumo" && !adminDetail ? "active" : ""}" data-tab="resumo">Resumo</button>
       <button type="button" class="tab ${adminTab === "viagens" && !adminDetail ? "active" : ""}" data-tab="viagens">Viagens</button>
       <button type="button" class="tab ${adminTab === "viajantes" && !adminDetail ? "active" : ""}" data-tab="viajantes">Viajantes</button>
     </div>
     <div id="adminBody">${body}</div>
-    <div class="admin-exit" style="display:grid;gap:10px;width:min(100%,240px);margin:28px auto 8px">
-      <button type="button" class="btn secondary small" id="adminLogoutBtn">Sair do painel</button>
-      <button type="button" class="btn secondary small" data-go="home">Voltar ao site</button>
-    </div>`;
+    <div class="admin-exit"><button type="button" class="btn secondary" id="adminLogoutBtn">Sair do painel</button></div>`;
 
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
   $("#adminLogoutBtn").addEventListener("click", async () => {
@@ -1328,6 +1362,9 @@ async function renderTripForm(editTripId) {
 document.addEventListener("DOMContentLoaded", () => {
   $("#logoHome").addEventListener("click", (e) => { e.preventDefault(); go({ name: "home" }); });
   $("#footerTravelerBtn").addEventListener("click", () => go({ name: "traveler" }));
+  $("#footerPrivacyBtn").addEventListener("click", () => go({ name: "legal", doc: "privacy" }));
+  $("#footerCookiesBtn").addEventListener("click", () => go({ name: "legal", doc: "cookies" }));
+  $("#footerLgpdBtn").addEventListener("click", () => go({ name: "legal", doc: "lgpd" }));
   $("#footerAdminBtn").addEventListener("click", () => { adminTab = "resumo"; adminDetail = null; go({ name: "admin" }); });
   render();
 });
