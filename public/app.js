@@ -694,14 +694,16 @@ function tripCard(t) {
 async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
+    <div class="home-intro">
     <p><span class="seal">Saídas de Santa Cecília (SC)</span></p>
     <h1>Escolha sua próxima <span class="hl">viagem em grupo</span></h1>
     <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
+    </div>
     ${alertHtml(msg, "ok")}
     ${trips.length === 0 ? `
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
       <p>As viagens aparecem aqui quando o dono cadastra no painel de administração. Se você é o dono, entre em <strong>Administração</strong> no rodapé e crie a primeira viagem única.</p></div>`
-      : `<h2>Próximas viagens — ${trips.length} ${trips.length === 1 ? "viagem" : "viagens"}</h2>
+      : `<h2 class="section-title">Próximas viagens — ${trips.length} ${trips.length === 1 ? "viagem" : "viagens"}</h2>
       <div class="trip-list">${trips.map(tripCard).join("")}</div>`}
     `;
   app.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", () => go({ name: "trip", tripId: el.dataset.trip })));
