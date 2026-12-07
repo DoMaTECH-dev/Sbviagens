@@ -794,18 +794,18 @@ async function renderHome(msg) {
     <div class="home-intro">
     <div class="coaster-mini" aria-hidden="true">
       <svg viewBox="0 -26 880 88" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Montanha-russa em miniatura">
-        <path id="miniTrack" d="M 5.17647, 40 C 46.5882, 40, 72.4706, 8, 134.588, 8 C 181.176, 8, 201.882, 50, 232.941, 55 C 264, 55, 279.529, 36, 305.412, 36 C 326.118, 36, 341.647, 28, 367.529, 28 C 388.235, 28, 396, 36, 411.529, 36 C 427.059, 36, 434.824, 26, 455.529, 26 C 476.235, 26, 486.588, 36, 512.471, 36 C 548.706, 36, 564.235, 26, 600.471, 26 C 636.706, 26, 652.235, 36, 688.471, 36 C 724.706, 36, 740.235, 16, 776.471, 16 C 807.529, 16, 833.412, 22, 854.118, 30 C 867.059, 36, 872.235, 40, 874.824, 44" fill="none" stroke="#0a2e37" stroke-width="3" stroke-linecap="round"/>
-        <path d="M 5.17647, 43.5 C 46.5882, 43.5, 72.4706, 11.5, 134.588, 11.5 C 181.176, 11.5, 201.882, 53.5, 232.941, 58.5 C 264, 58.5, 279.529, 39.5, 305.412, 39.5 C 326.118, 39.5, 341.647, 31.5, 367.529, 31.5 C 388.235, 31.5, 396, 39.5, 411.529, 39.5 C 427.059, 39.5, 434.824, 29.5, 455.529, 29.5 C 476.235, 29.5, 486.588, 39.5, 512.471, 39.5 C 548.706, 39.5, 564.235, 29.5, 600.471, 29.5 C 636.706, 29.5, 652.235, 39.5, 688.471, 39.5 C 724.706, 39.5, 740.235, 19.5, 776.471, 19.5 C 807.529, 19.5, 833.412, 25.5, 854.118, 33.5 C 867.059, 39.5, 872.235, 43.5, 874.824, 47.5" fill="none" stroke="#0a2e37" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+        <path id="miniTrack" d="M 5.17647, 40 C 46.5882, 40, 72.4706, 8, 134.588, 8 C 160.471, 8, 181.176, 30, 212.235, 42 C 238.118, 50, 264, 48, 289.882, 40 C 315.765, 33, 336.471, 28, 367.529, 28 C 388.235, 28, 396, 36, 411.529, 36 C 427.059, 36, 434.824, 26, 455.529, 26 C 476.235, 26, 486.588, 36, 512.471, 36 C 548.706, 36, 564.235, 26, 600.471, 26 C 636.706, 26, 652.235, 36, 688.471, 36 C 724.706, 36, 740.235, 16, 776.471, 16 C 807.529, 16, 833.412, 22, 854.118, 30 C 867.059, 36, 872.235, 40, 874.824, 44" fill="none" stroke="#0a2e37" stroke-width="3" stroke-linecap="round"/>
+        <path d="M 5.17647, 43.5 C 46.5882, 43.5, 72.4706, 11.5, 134.588, 11.5 C 160.471, 11.5, 181.176, 33.5, 212.235, 45.5 C 238.118, 53.5, 264, 51.5, 289.882, 43.5 C 315.765, 36.5, 336.471, 31.5, 367.529, 31.5 C 388.235, 31.5, 396, 39.5, 411.529, 39.5 C 427.059, 39.5, 434.824, 29.5, 455.529, 29.5 C 476.235, 29.5, 486.588, 39.5, 512.471, 39.5 C 548.706, 39.5, 564.235, 29.5, 600.471, 29.5 C 636.706, 29.5, 652.235, 39.5, 688.471, 39.5 C 724.706, 39.5, 740.235, 19.5, 776.471, 19.5 C 807.529, 19.5, 833.412, 25.5, 854.118, 33.5 C 867.059, 39.5, 872.235, 43.5, 874.824, 47.5" fill="none" stroke="#0a2e37" stroke-width="2" stroke-linecap="round" opacity=".7"/>
         <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".8">
           <line x1="15" y1="37.3995" x2="15" y2="44.3995"/>
           <line x1="55" y1="24.9622" x2="55" y2="31.9622"/>
           <line x1="95" y1="10.7456" x2="95" y2="17.7456"/>
-          <line x1="135" y1="6.0011" x2="135" y2="13.0011"/>
-          <line x1="175" y1="17.7217" x2="175" y2="24.7217"/>
-          <line x1="215" y1="46.0398" x2="215" y2="53.0398"/>
-          <line x1="255" y1="49.657" x2="255" y2="56.657"/>
-          <line x1="295" y1="35.0284" x2="295" y2="42.0284"/>
-          <line x1="335" y1="29.9031" x2="335" y2="36.9031"/>
+          <line x1="135" y1="6.00186" x2="135" y2="13.0019"/>
+          <line x1="175" y1="20.5359" x2="175" y2="27.5359"/>
+          <line x1="215" y1="40.8167" x2="215" y2="47.8167"/>
+          <line x1="255" y1="44.7864" x2="255" y2="51.7864"/>
+          <line x1="295" y1="36.6261" x2="295" y2="43.6261"/>
+          <line x1="335" y1="28.1027" x2="335" y2="35.1027"/>
           <line x1="375" y1="26.3711" x2="375" y2="33.3711"/>
           <line x1="415" y1="33.8301" x2="415" y2="40.8301"/>
           <line x1="455" y1="24.0022" x2="455" y2="31.0022"/>
@@ -823,7 +823,7 @@ async function renderHome(msg) {
         <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".55">
           <line x1="45" y1="31.0515" x2="45" y2="40"/>
           <line x1="125" y1="8.26064" x2="125" y2="40"/>
-          <line x1="365" y1="28.0256" x2="365" y2="40"/>
+          <line x1="365" y1="28.0112" x2="365" y2="40"/>
           <line x1="445" y1="26.9433" x2="445" y2="40"/>
           <line x1="525" y1="35.5819" x2="525" y2="40"/>
           <line x1="605" y1="26.0531" x2="605" y2="40"/>
@@ -838,12 +838,12 @@ async function renderHome(msg) {
           <line x1="685" y1="40" x2="765" y2="16.6985"/>
           <line x1="765" y1="40" x2="845" y2="26.7298"/>
         </g>
-        <line x1="10" y1="40" x2="200" y2="40" stroke="#0a2e37" stroke-width="2" stroke-linecap="round"/>
-        <line x1="285" y1="40" x2="870" y2="40" stroke="#0a2e37" stroke-width="2" stroke-linecap="round"/>
+        <line x1="10" y1="40" x2="205" y2="40" stroke="#0a2e37" stroke-width="2" stroke-linecap="round"/>
+        <line x1="290" y1="40" x2="870" y2="40" stroke="#0a2e37" stroke-width="2" stroke-linecap="round"/>
 <g>
           <animateMotion dur="6s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
           <g transform="scale(1.8)">
-<rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
+          <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
           <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
           <circle cx="11" cy="-4" r="1.5" fill="#ffd400"/>
           <circle cx="-6" cy="2" r="2.5" fill="#222"/><circle cx="6" cy="2" r="2.5" fill="#222"/>
@@ -857,11 +857,13 @@ async function renderHome(msg) {
             <line x1="-7" y1="-11" x2="-10" y2="-18"/><line x1="-3" y1="-11" x2="0" y2="-18"/>
             <line x1="3" y1="-11" x2="0" y2="-18"/><line x1="7" y1="-11" x2="10" y2="-18"/>
           </g>
+          <circle cx="-10" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="0" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="10" cy="-18" r="1.2" fill="#ffd9b3"/>
+          </g>
         </g>
 <g>
-          <animateMotion dur="6s" begin="-0.35s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
+          <animateMotion dur="6s" begin="-0.22s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
           <g transform="scale(1.8)">
-<rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
+          <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
           <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
           <circle cx="11" cy="-4" r="1.5" fill="#ffd400"/>
           <circle cx="-6" cy="2" r="2.5" fill="#222"/><circle cx="6" cy="2" r="2.5" fill="#222"/>
@@ -875,11 +877,13 @@ async function renderHome(msg) {
             <line x1="-7" y1="-11" x2="-10" y2="-18"/><line x1="-3" y1="-11" x2="0" y2="-18"/>
             <line x1="3" y1="-11" x2="0" y2="-18"/><line x1="7" y1="-11" x2="10" y2="-18"/>
           </g>
+          <circle cx="-10" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="0" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="10" cy="-18" r="1.2" fill="#ffd9b3"/>
+          </g>
         </g>
 <g>
-          <animateMotion dur="6s" begin="-0.7s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
+          <animateMotion dur="6s" begin="-0.44s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
           <g transform="scale(1.8)">
-<rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
+          <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
           <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
           <circle cx="11" cy="-4" r="1.5" fill="#ffd400"/>
           <circle cx="-6" cy="2" r="2.5" fill="#222"/><circle cx="6" cy="2" r="2.5" fill="#222"/>
@@ -892,6 +896,8 @@ async function renderHome(msg) {
           <g stroke="#222" stroke-width="1.5" stroke-linecap="round">
             <line x1="-7" y1="-11" x2="-10" y2="-18"/><line x1="-3" y1="-11" x2="0" y2="-18"/>
             <line x1="3" y1="-11" x2="0" y2="-18"/><line x1="7" y1="-11" x2="10" y2="-18"/>
+          </g>
+          <circle cx="-10" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="0" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="10" cy="-18" r="1.2" fill="#ffd9b3"/>
           </g>
         </g>
       </svg>
