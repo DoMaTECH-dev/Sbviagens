@@ -916,7 +916,7 @@ async function renderHome(msg) {
   app.querySelectorAll("[data-reserve]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
     const tripId = b.dataset.reserve;
-    if (!meAccount) { go({ name: "auth", mode: "login", msg: "Faça login ou crie sua conta para reservar." }); return; }
+    if (!meAccount) { go({ name: "auth", mode: "login" }); return; }
     go({ name: "booking", tripId });
   }));
 }
@@ -964,7 +964,7 @@ async function renderTripDetail(tripId) {
     app.querySelectorAll("[data-photo]").forEach((x) => x.classList.toggle("active", x === thumb));
   }));
   $("#reserveBtn").addEventListener("click", () => {
-    if (!meAccount) { go({ name: "auth", mode: "login", msg: "Faça login ou crie sua conta para reservar." }); return; }
+    if (!meAccount) { go({ name: "auth", mode: "login" }); return; }
     go({ name: "booking", tripId: t.id });
   });
 }
@@ -985,7 +985,7 @@ function busDepart(next) {
 function renderAuth(mode, msg) {
   const isLogin = mode !== "register";
   app.innerHTML = `
-    <h1${isLogin ? "" : ' class="register-title"'}>${isLogin ? "Entrar" : "Criar sua conta"}</h1>
+    ${isLogin ? "" : '<h1 class="register-title">Criar sua conta</h1>'}
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
     <div class="cartoon-bus" aria-hidden="true">
