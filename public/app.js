@@ -7,15 +7,20 @@
    as viagens (nunca com uma tela de login): o login só é pedido ao
    reservar ou ao abrir "Minhas viagens" / "Área do viajante". No modo
    local, na primeira abertura, são semeadas 3 viagens de teste saindo
-   de Santa Cecília (SC) e existe um login de teste do painel (e-mail
-   "Teste" ou "teste@sbviagens.com", senha "123") e uma conta de teste
-   do viajante (e-mail "teste@sbviagens.com", senha "123") — senhas
-   fracas, só para testar.
+   de Santa Cecília (SC) e existe uma conta de teste do viajante (e-mail
+   "teste@sbviagens.com", senha "123") — senha fraca, só para testar.
+   ESTE SITE É SÓ DO CLIENTE: não há administração aqui — nenhuma rota,
+   tela, botão ou chamada de administração. O painel de administração
+   mora num site separado (SB Turismo Admin) e usa as Cloud Functions
+   de `functions/index.js`.
    MODO FIREBASE: preencha `public/firebase-config.js` com `functionsBaseUrl`
    (URL das Cloud Functions, ex.:
    https://us-central1-sb-viagens.cloudfunctions.net/api). Aí cada ação
    abaixo é enviada para o servidor, que guarda tudo no Firestore.
-   As 22 ações seguem a especificação original do app (MODELO-DE-DADOS.md).
+   As 10 ações do cliente seguem a especificação original do app
+   (MODELO-DE-DADOS.md): register, login, logout, me, listtrips,
+   gettripseats, createbooking, listmybookings, listbookingsbycpf e
+   cancelbooking.
    ============================================================================ */
 "use strict";
 
@@ -65,11 +70,6 @@ function esc(s) {
 }
 function digits(s) { return String(s || "").replace(/\D/g, ""); }
 function isEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || "").trim()); }
-function waLink(phone) {
-  let d = digits(phone);
-  if (d.length >= 10 && d.length <= 11 && !d.startsWith("55")) d = "55" + d;
-  return "https://wa.me/" + d;
-}
 async function sha256(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -87,7 +87,7 @@ function tripIdFor(t) {
 
 /* ------------------------------ banco local ------------------------------ */
 function emptyDb() {
-  return { trips: [], accounts: [], bookings: [], admin: null, seededTestTrips: false };
+  return { trips: [], accounts: [], bookings: [], seededTestTrips: false };
 }
 
 /* Viagens de teste (modo local): semeadas uma única vez, só quando ainda
@@ -155,8 +155,8 @@ function backfillTestTripPhotos(db) {
 /* Conta de teste do viajante (modo local): e-mail teste@sbviagens.com,
    senha "123" (nome "Teste"). A senha é guardada só como hash SHA-256
    (sha256("123") = a665a459...7a27ae3). O viajante de teste serve para
-   entrar, reservar e pagar em modo de teste — e aparece no painel, na
-   aba Viajantes. É uma senha fraca, só para testar: no cadastro normal
+   entrar, reservar e pagar em modo de teste. É uma senha fraca, só para
+   testar: no cadastro normal
    a senha precisa ter pelo menos 6 caracteres. */
 const TEST_TRAVELER = {
   name: "Teste", email: "teste@sbviagens.com",
@@ -167,8 +167,8 @@ function seedTestTraveler(db) {
   if (db.accounts.some((a) => a.email === TEST_TRAVELER.email)) return;
   db.accounts.push({ id: "test_traveler", ...TEST_TRAVELER, createdAt: new Date().toISOString() });
 }
-/* Banco vazio de verdade (sem viagens, sem contas, sem reservas e sem
-   acesso do dono) = primeira abertura: semeia as viagens de teste mesmo
+/* Banco vazio de verdade (sem viagens, sem contas e sem reservas)
+   = primeira abertura: semeia as viagens de teste mesmo
    que a marcação antiga diga que já foram semeadas. Isso repara celulares
    que abriram o site antes de as viagens de teste existirem e ficaram com
    o banco vazio guardado. Se o dono já tem acesso, contas ou reservas, as
@@ -176,7 +176,7 @@ function seedTestTraveler(db) {
 function needsSeed(db) {
   if (db.trips.length) return false;
   if (!db.seededTestTrips) return true;
-  return !db.admin && !db.accounts.length && !db.bookings.length;
+  return !db.accounts.length && !db.bookings.length;
 }
 function loadDb() {
   try {
@@ -189,7 +189,7 @@ function loadDb() {
       return db;
     }
     const db = JSON.parse(raw);
-    const out = { trips: db.trips || [], accounts: db.accounts || [], bookings: db.bookings || [], admin: db.admin || null, seededTestTrips: !!db.seededTestTrips };
+    const out = { trips: db.trips || [], accounts: db.accounts || [], bookings: db.bookings || [], seededTestTrips: !!db.seededTestTrips };
     if (out.trips.length && !out.seededTestTrips) out.seededTestTrips = true;
     backfillTestTripPhotos(out);
     if (needsSeed(out)) seedTestTrips(out);
@@ -238,15 +238,6 @@ function publicTrip(db, trip) {
 }
 
 /* ------------------------------ API (mesmas 22 ações) ------------------------------ */
-/* TEMPORÁRIO — login do painel DESATIVADO para teste (a pedido do dono, 06/12/2026):
-   clicar em "Administração" abre o painel direto, sem e-mail/senha, porque ele
-   não estava conseguindo entrar com o login de teste. O código de login do dono
-   (adminSetup / adminLogin) continua intacto abaixo, só está desviado por enquanto.
-   REATIVAR ANTES DO USO REAL: ponha ADMIN_LOGIN_DISABLED_FOR_TESTING = false.
-   Sem login, qualquer pessoa que abrir o site entra no painel e vê os dados dos
-   viajantes (nome, e-mail, telefone, CPF) e as reservas. Vale só no modo local;
-   no modo Firebase o servidor continua exigindo login. */
-const ADMIN_LOGIN_DISABLED_FOR_TESTING = true;
 const REMOTE = (window.SB_FIREBASE && window.SB_FIREBASE.functionsBaseUrl) || "";
 async function callRemote(action, body) {
   const res = await fetch(REMOTE.replace(/\/$/, "") + "/" + action, {
@@ -295,7 +286,6 @@ const Api = {
     if (REMOTE) return callRemote("logout", { token: tok });
     const s = getSession();
     if (s.travelerToken === tok) { delete s.travelerToken; delete s.travelerId; }
-    if (s.adminToken === tok) { delete s.adminToken; delete s.adminTest; }
     setSession(s);
     return { ok: true };
   },
@@ -377,154 +367,8 @@ const Api = {
     saveDb(db);
     return { ok: true };
   },
-  /* --- administração: acesso --- */
-  async adminStatus({ token: tok }) {
-    if (REMOTE) return callRemote("adminstatus", { token: tok });
-    const db = loadDb();
-    const s = getSession();
-    const email = db.admin ? db.admin.email : (s.adminTest ? "teste@sbviagens.com" : null);
-    return { ok: true, configured: !!db.admin, email, isAdmin: !!(tok && s.adminToken === tok) };
-  },
-  async adminSetup({ email, password }) {
-    if (REMOTE) return callRemote("adminsetup", { email, password });
-    email = String(email || "").trim().toLowerCase();
-    if (!isEmail(email)) throw new Error("Informe um e-mail válido para o painel.");
-    if (!password || password.length < 6) throw new Error("A senha do painel precisa ter pelo menos 6 caracteres.");
-    const db = loadDb();
-    if (db.admin) throw new Error("O acesso do painel já foi criado. Faça login.");
-    db.admin = { email, passHash: await sha256(password) };
-    saveDb(db);
-    const tok = token();
-    const s = getSession(); s.adminToken = tok; delete s.adminTest; setSession(s);
-    return { ok: true, token: tok, email };
-  },
-  async adminLogin({ email, password }) {
-    if (REMOTE) return callRemote("adminlogin", { email, password });
-    email = String(email || "").trim().toLowerCase();
-    // Login de teste (só no modo local, nunca no Firebase): e-mail "Teste"
-    // (ou "teste@sbviagens.com") e senha "123". Senha fraca, só para testar
-    // — o dono deve criar o acesso próprio e trocar depois do teste.
-    if ((email === "teste" || email === "teste@sbviagens.com") && String(password || "") === "123") {
-      const tok = token();
-      const s = getSession(); s.adminToken = tok; s.adminTest = true; setSession(s);
-      return { ok: true, token: tok, email: "teste@sbviagens.com", testLogin: true };
-    }
-    if (email === "teste" || email === "teste@sbviagens.com") throw new Error("E-mail ou senha do painel incorretos.");
-    const db = loadDb();
-    if (!db.admin) throw new Error("O acesso do painel ainda não foi criado. Crie-o no primeiro acesso.");
-    if (db.admin.email !== email || db.admin.passHash !== (await sha256(password || ""))) throw new Error("E-mail ou senha do painel incorretos.");
-    const tok = token();
-    const s = getSession(); s.adminToken = tok; delete s.adminTest; setSession(s);
-    return { ok: true, token: tok, email };
-  },
-  /* --- administração: painel --- */
-  async adminOverview({ token: tok }) {
-    if (REMOTE) return callRemote("adminoverview", { token: tok });
-    const db = requireAdmin(dbOrThrow(tok));
-    const trips = db.trips.filter((t) => !t.cancelled).map((t) => publicTrip(db, t));
-    const bookings = db.bookings.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((b) => publicBooking(db, b));
-    const confirmed = bookings.filter((b) => !b.cancelled);
-    const paidCents = confirmed.filter((b) => b.paymentStatus === "pago").reduce((n, b) => n + b.amountCents, 0);
-    const pendingCents = confirmed.filter((b) => b.paymentStatus === "pendente").reduce((n, b) => n + b.amountCents, 0);
-    const travelers = db.accounts.map((a) => publicAccount(a));
-    return {
-      ok: true,
-      stats: {
-        activeTrips: trips.length,
-        confirmedBookings: confirmed.length,
-        confirmedPeople: confirmed.length,
-        travelers: travelers.length,
-        revenueCents: paidCents, paidCents, pendingCents,
-        totalCents: paidCents + pendingCents,
-      },
-      trips, bookings, travelers,
-    };
-  },
-  async adminCreateTrip({ token: tok, trip }) {
-    if (REMOTE) return callRemote("admincreatetrip", { token: tok, trip });
-    const db = requireAdmin(dbOrThrow(tok));
-    const t = validateTripInput(trip, true);
-    t.id = tripIdFor(t);
-    if (db.trips.some((x) => x.id === t.id && !x.cancelled)) throw new Error("Já existe uma viagem nessa data e horário para esse destino.");
-    t.cancelled = false; t.createdAt = new Date().toISOString();
-    db.trips.push(t);
-    saveDb(db);
-    return { ok: true, trip: publicTrip(db, t) };
-  },
-  async adminUpdateTrip({ token: tok, tripId, trip }) {
-    if (REMOTE) return callRemote("adminupdatetrip", { token: tok, tripId, trip });
-    const db = requireAdmin(dbOrThrow(tok));
-    const existing = db.trips.find((t) => t.id === tripId);
-    if (!existing) throw new Error("Viagem não encontrada.");
-    const t = validateTripInput({ ...existing, ...trip }, false);
-    t.id = existing.id; t.cancelled = existing.cancelled; t.createdAt = existing.createdAt;
-    Object.assign(existing, t);
-    saveDb(db);
-    return { ok: true, trip: publicTrip(db, existing) };
-  },
-  async adminDeleteTrip({ token: tok, tripId }) {
-    if (REMOTE) return callRemote("admindeletetrip", { token: tok, tripId });
-    const db = requireAdmin(dbOrThrow(tok));
-    const trip = db.trips.find((t) => t.id === tripId);
-    if (!trip) throw new Error("Viagem não encontrada.");
-    const hasAccountBooking = db.bookings.some((b) => b.tripId === tripId && b.accountId && !b.cancelled);
-    if (hasAccountBooking) throw new Error("Essa viagem tem reserva de viajante com conta. Cancele a viagem em vez de excluir, para não apagar o registro do viajante.");
-    db.bookings = db.bookings.filter((b) => b.tripId !== tripId);
-    db.trips = db.trips.filter((t) => t.id !== tripId);
-    saveDb(db);
-    return { ok: true };
-  },
-  async adminCancelTrip({ token: tok, tripId }) {
-    if (REMOTE) return callRemote("admincanceltrip", { token: tok, tripId });
-    const db = requireAdmin(dbOrThrow(tok));
-    const trip = db.trips.find((t) => t.id === tripId);
-    if (!trip) throw new Error("Viagem não encontrada.");
-    trip.cancelled = true;
-    saveDb(db);
-    return { ok: true };
-  },
-  async adminTripPassengers({ token: tok, tripId }) {
-    if (REMOTE) return callRemote("admintrippassengers", { token: tok, tripId });
-    const db = requireAdmin(dbOrThrow(tok));
-    const trip = db.trips.find((t) => t.id === tripId);
-    if (!trip) throw new Error("Viagem não encontrada.");
-    const passengers = db.bookings.filter((b) => b.tripId === tripId).sort((a, b) => a.seat - b.seat).map((b) => publicBooking(db, b));
-    return { ok: true, trip: publicTrip(db, trip), passengers };
-  },
-  async adminSetPaymentStatus({ token: tok, bookingId, paymentStatus }) {
-    if (REMOTE) return callRemote("adminsetpaymentstatus", { token: tok, bookingId, paymentStatus });
-    const db = requireAdmin(dbOrThrow(tok));
-    if (!["pago", "pendente"].includes(paymentStatus)) throw new Error("Status inválido.");
-    const booking = db.bookings.find((b) => b.id === bookingId);
-    if (!booking) throw new Error("Reserva não encontrada.");
-    booking.paymentStatus = paymentStatus;
-    saveDb(db);
-    return { ok: true, booking: publicBooking(db, booking) };
-  },
-  async clearSeedCatalog({ token: tok }) {
-    if (REMOTE) return callRemote("clearseedcatalog", { token: tok });
-    // Compatibilidade com o app original: não há catálogo automático aqui —
-    // a página inicial já mostra só as viagens criadas no painel.
-    requireAdmin(dbOrThrow(tok));
-    return { ok: true, removed: 0, note: "Não há catálogo automático para limpar." };
-  },
 };
 
-function dbOrThrow(tok) {
-  const s = getSession();
-  // TEMPORÁRIO: com o login do painel desativado para teste, as ações do
-  // painel funcionam sem token no modo local. Ver ADMIN_LOGIN_DISABLED_FOR_TESTING.
-  if (ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE) return loadDb();
-  if (!tok) throw new Error("Acesso de administração necessário.");
-  return loadDb();
-}
-function requireAdmin(db) {
-  const s = getSession();
-  // TEMPORÁRIO: idem acima — login do painel desativado para teste (modo local).
-  if (ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE) return db;
-  if (!s.adminToken) throw new Error("Acesso de administração necessário.");
-  return db;
-}
 function publicAccount(a) {
   return { id: a.id, name: a.name, email: a.email, cpf: a.cpf, phone: a.phone, birthDate: a.birthDate };
 }
@@ -573,44 +417,12 @@ function validateTripInput(input, isNew) {
   return t;
 }
 
-/* Foto da viagem: compacta no navegador (máx. 1200px, JPEG 0,8) para caber no banco. */
-function processPhoto(file) {
-  return new Promise((resolve, reject) => {
-    if (!file) return resolve(null);
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return reject(new Error("A foto precisa ser JPG, PNG ou WebP."));
-    if (file.size > 6 * 1024 * 1024) return reject(new Error("A foto precisa ter no máximo 6 MB."));
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Não consegui ler essa foto."));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("Não consegui abrir essa foto."));
-      img.onload = () => {
-        const max = 1200;
-        const scale = Math.min(1, max / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.8));
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 /* ------------------------------ telas (UI) ------------------------------ */
 let route = { name: "home" };
 let meAccount = null;
-let adminAuthed = false;
-let adminEmail = null;
 let selectedSeat = null;
 let galleryIndex = 0;
 let detailTrip = null;
-let adminTab = "resumo";
-let adminDetail = null; // {kind:'trips'|'bookings'|'people'|'revenue'|'passengers', tripId?}
-let adminShowTestLogin = false; // mostra o login (com o login de teste) antes de o dono criar o acesso
-let tripFormPhotos = []; // portfólio de fotos do formulário (a 1ª é a capa)
 
 function go(r) { route = r; selectedSeat = null; render(); window.scrollTo(0, 0); }
 function alertHtml(msg, kind) {
@@ -622,9 +434,6 @@ async function refreshMe() {
   if (s.travelerToken) {
     try { const r = await Api.me({ token: s.travelerToken }); meAccount = r.account; } catch { meAccount = null; }
   }
-  const st = await Api.adminStatus({ token: getSession().adminToken || null }).catch(() => ({ configured: false, isAdmin: false }));
-  adminAuthed = !!st.isAdmin;
-  adminEmail = st.email || null;
 }
 function renderNav() {
   const s = getSession();
@@ -658,7 +467,6 @@ async function render() {
     else if (route.name === "mine") await renderMyTrips();
     else if (route.name === "traveler") await renderTravelerArea();
     else if (route.name === "legal") renderLegal(route.doc || "privacy");
-    else if (route.name === "admin") await renderAdmin();
     else await renderHome();
   } catch (e) {
     app.innerHTML = `<h1>Ops</h1>${alertHtml(e.message || "Algo deu errado.")}<button type="button" class="btn" onclick="location.reload()">Recarregar</button>`;
@@ -701,7 +509,7 @@ async function renderHome(msg) {
     ${alertHtml(msg, "ok")}
     ${trips.length === 0 ? `
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
-      <p>As viagens aparecem aqui quando o dono cadastra no painel de administração. Se você é o dono, entre em <strong>Administração</strong> no rodapé e crie a primeira viagem única.</p></div>`
+      <p>Nenhuma viagem disponível no momento. Volte em breve para ver as próximas viagens.</p></div>`
       : `<h2 class="section-title">Próximas viagens — ${trips.length} ${trips.length === 1 ? "viagem" : "viagens"}</h2>
       <div class="trip-list">${trips.map(tripCard).join("")}</div>`}
     `;
@@ -739,7 +547,7 @@ async function renderTripDetail(tripId) {
     <p class="muted">${fmtWeekdayDate(t.date)} · ${esc(t.departTime)}${t.arriveTime ? " → " + esc(t.arriveTime) + (t.arriveNextDay ? " (+1 dia)" : "") : ""} · Duração ${fmtDuration(t.durationMinutes)} · ${esc(t.busClass)} · ${t.totalSeats} assentos</p>
     <p>${badge}</p>
     <h2>Como vai ser a viagem</h2>
-    ${t.description ? `<p>${esc(t.description).replace(/\n/g, "<br>")}</p>` : `<p class="muted">A descrição de como vai ser a viagem ainda será escrita pelo dono no painel.</p>`}
+    ${t.description ? `<p>${esc(t.description).replace(/\n/g, "<br>")}</p>` : `<p class="muted">A descrição de como vai ser a viagem ainda será adicionada.</p>`}
     <h2>O que o ônibus oferece</h2>
     ${t.amenities && t.amenities.length ? `<ul>${t.amenities.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : `<p class="muted">Ar-condicionado e poltronas reclináveis.</p>`}
     <h2>Andamento do grupo</h2>
@@ -955,7 +763,6 @@ async function renderTravelerArea() {
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
 }
 
-/* ------------------------------ painel de administração ------------------------------ */
 /* ------------------------------ páginas do rodapé ------------------------------ */
 /* Textos curtos de Política de Privacidade, Política de Cookies e FAQ – LGPD,
    abertos pelos links do rodapé. */
@@ -998,366 +805,6 @@ function renderLegal(doc) {
   $("#legalBack").addEventListener("click", () => go({ name: "home" }));
 }
 
-async function renderAdmin() {
-  const s = getSession();
-  // TEMPORÁRIO — login do painel desativado para teste (ver
-  // ADMIN_LOGIN_DISABLED_FOR_TESTING): abre o painel direto, sem a tela de
-  // primeiro acesso e sem a tela de login. O código dessas telas continua
-  // intacto (renderAdminSetup / renderAdminLogin) e volta a valer quando a
-  // flag for posta em false.
-  if (ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE) {
-    if (!s.adminToken) { s.adminToken = token(); setSession(s); }
-    adminAuthed = true;
-    adminEmail = "Acesso livre — login desativado temporariamente para teste";
-  } else {
-    const st = await Api.adminStatus({ token: s.adminToken || null });
-    if (st.configured) adminShowTestLogin = false;
-    if (!st.configured && !adminShowTestLogin) return renderAdminSetup();
-    if (!adminAuthed) return renderAdminLogin();
-  }
-  const ov = await Api.adminOverview({ token: s.adminToken });
-  const stats = ov.stats;
-  const trips = ov.trips, bookings = ov.bookings, travelers = ov.travelers;
-  const paid = bookings.filter((b) => !b.cancelled && b.paymentStatus === "pago");
-  const pending = bookings.filter((b) => !b.cancelled && b.paymentStatus === "pendente");
-
-  let body = "";
-  if (adminDetail) {
-    body = renderAdminDetail(adminDetail, { trips, bookings, travelers, stats });
-  } else if (adminTab === "resumo") {
-    body = `
-      <div class="stat-grid">
-        <button type="button" class="stat" data-detail="trips"><span class="num">${stats.activeTrips}</span><br><span class="lbl">Viagens ativas</span></button>
-        <button type="button" class="stat" data-detail="bookings"><span class="num">${stats.confirmedBookings}</span><br><span class="lbl">Reservas confirmadas</span></button>
-        <button type="button" class="stat" data-detail="people"><span class="num">${stats.confirmedPeople}</span><br><span class="lbl">Pessoas confirmadas</span></button>
-        <button type="button" class="stat" data-detail="travelers"><span class="num">${stats.travelers}</span><br><span class="lbl">Viajantes cadastrados</span></button>
-      </div>
-      <button type="button" class="stat revenue-stat" data-detail="revenue"><span class="lbl">Receita (teste)</span><span class="num">${money(stats.revenueCents)}</span></button>
-      <p class="muted">Cada viagem só acontece quando o grupo fecha o mínimo de pessoas. Acompanhe o andamento de cada grupo na aba Viagens. Toque num cartão para abrir as informações.</p>`;
-  } else if (adminTab === "viagens") {
-    body = `
-      <button type="button" class="btn" id="newTripBtn">+ Nova viagem única</button>
-      <button type="button" class="btn secondary" id="exampleTripBtn">Criar viagem de exemplo</button>
-      <div id="tripFormSlot"></div>
-      <div id="adminMsg"></div>
-      ${trips.length === 0 ? `<div class="card"><p>Nenhuma viagem cadastrada. Crie a primeira viagem única — ela aparece na página inicial para os viajantes.</p></div>` : trips.map((t) => `
-        <article class="card">
-          ${t.imageUrl ? `<img class="trip-photo" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">` : ""}
-          <div class="route">${esc(t.origin)} → ${esc(t.destination)}</div>
-          <p class="muted">${fmtDate(t.date)} · ${esc(t.departTime)} · ${money(t.priceCents)} · ${t.confirmedPeople}/${t.minPeople} confirmados · ${t.seatsLeft} vagas</p>
-          <div class="progress"><div style="width:${t.progress}%"></div></div>
-          ${t.description ? "" : `<p class="small" style="color:var(--amber)">Sem descrição — escreva como vai ser a viagem.</p>`}
-          <div class="row-actions">
-            <button type="button" class="btn small" data-passengers="${t.id}">Ver clientes da viagem</button>
-            <button type="button" class="btn small secondary" data-edit="${t.id}">Editar viagem</button>
-            <button type="button" class="btn small danger" data-delete="${t.id}">Excluir viagem</button>
-            <button type="button" class="btn small secondary" data-cancel-trip="${t.id}">Cancelar viagem</button>
-          </div>
-        </article>`).join("")}`;
-  } else if (adminTab === "viajantes") {
-    body = travelers.length === 0 ? `<div class="card"><p>Nenhum viajante cadastrado ainda.</p></div>` : `
-      <div class="table-scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>CPF</th></tr></thead><tbody>
-      ${travelers.map((a) => `<tr><td data-label="Nome">${esc(a.name)}</td><td data-label="E-mail">${esc(a.email)}</td><td data-label="Telefone">${esc(a.phone)}</td><td data-label="CPF">${esc(a.cpf)}</td></tr>`).join("")}
-      </tbody></table></div>`;
-  }
-
-  app.innerHTML = `
-    <h1>Painel de administração</h1>
-    ${(ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE)
-      ? `<p class="alert info">⚠️ Acesso livre para teste — o login do painel está desativado temporariamente. Qualquer pessoa que abrir o site entra aqui. Reative o login antes do uso real.</p>`
-      : `<p class="muted">Logado como ${esc(adminEmail || "")}</p>`}
-    ${adminDetail ? `<button type="button" class="btn back small" id="backAdminBtn"><span class="back-arrow" aria-hidden="true">←</span> Voltar</button>` : ""}
-    <div class="tabs">
-      <button type="button" class="tab ${adminTab === "resumo" && !adminDetail ? "active" : ""}" data-tab="resumo">Resumo</button>
-      <button type="button" class="tab ${adminTab === "viagens" && !adminDetail ? "active" : ""}" data-tab="viagens">Viagens</button>
-      <button type="button" class="tab ${adminTab === "viajantes" && !adminDetail ? "active" : ""}" data-tab="viajantes">Viajantes</button>
-    </div>
-    <div id="adminBody">${body}</div>
-    <div class="admin-exit"><button type="button" class="btn back small" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar ao site</button><button type="button" class="btn secondary small" id="adminLogoutBtn">Sair do painel</button></div>`;
-
-  app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
-  $("#adminLogoutBtn").addEventListener("click", async () => {
-    await Api.logout({ token: s.adminToken }).catch(() => {});
-    adminTab = "resumo"; adminDetail = null;
-    go({ name: "home" });
-  });
-  const back = $("#backAdminBtn");
-  if (back) back.addEventListener("click", () => { adminDetail = null; render(); });
-  app.querySelectorAll("[data-open-trip]").forEach((b) => b.addEventListener("click", () => { adminDetail = { kind: "passengers", tripId: b.dataset.openTrip }; render(); }));
-  app.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { adminTab = b.dataset.tab; adminDetail = null; render(); }));
-  app.querySelectorAll("[data-detail]").forEach((b) => b.addEventListener("click", () => { adminDetail = { kind: b.dataset.detail }; render(); }));
-
-  if (adminTab === "viagens" && !adminDetail) {
-    // Abrir o formulário de edição: se algo falhar (ex.: não conseguir
-    // carregar as viagens), mostra o erro em vez de não acontecer nada.
-    const openTripForm = (editTripId) => renderTripForm(editTripId).catch((err) => {
-      const m = $("#adminMsg");
-      if (m) m.innerHTML = alertHtml(err.message);
-    });
-    $("#newTripBtn").addEventListener("click", () => openTripForm(null));
-    $("#exampleTripBtn").addEventListener("click", async () => {
-      try {
-        await Api.adminCreateTrip({
-          token: s.adminToken,
-          trip: { origin: ORIGIN, originState: ORIGIN_STATE, destination: "Rio de Janeiro", destinationState: "RJ", date: "2026-12-18", departTime: "00:58", durationMinutes: 180, priceCents: 27000, busClass: "Executivo", totalSeats: 46, minPeople: 20, description: "Saída de Santa Cecília (SC) com destino ao Rio de Janeiro. Viagem de ônibus executivo, com paradas programadas. O embarque é no ponto combinado e o grupo só viaja quando fecha o número mínimo de pessoas.", amenities: ["Ar-condicionado", "Poltronas reclináveis", "Wi-Fi", "Banheiro a bordo"], photos: ["images/rio-de-janeiro.jpg"], imageUrl: "images/rio-de-janeiro.jpg" },
-        });
-        render();
-      } catch (err) { $("#adminMsg").innerHTML = alertHtml(err.message); }
-    });
-    app.querySelectorAll("[data-passengers]").forEach((b) => b.addEventListener("click", () => { adminDetail = { kind: "passengers", tripId: b.dataset.passengers }; render(); }));
-    app.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openTripForm(b.dataset.edit)));
-    app.querySelectorAll("[data-delete]").forEach((b) => b.addEventListener("click", async () => {
-      if (!confirm("Excluir esta viagem de vez? Essa ação não pode ser desfeita.")) return;
-      if (!confirm("Confirmar a exclusão da viagem?")) return;
-      try { await Api.adminDeleteTrip({ token: s.adminToken, tripId: b.dataset.delete }); render(); }
-      catch (err) { $("#adminMsg").innerHTML = alertHtml(err.message); }
-    }));
-    app.querySelectorAll("[data-cancel-trip]").forEach((b) => b.addEventListener("click", async () => {
-      if (!confirm("Cancelar esta viagem? Ela sai do catálogo dos viajantes, mas as reservas são preservadas.")) return;
-      try { await Api.adminCancelTrip({ token: s.adminToken, tripId: b.dataset.cancelTrip }); render(); }
-      catch (err) { $("#adminMsg").innerHTML = alertHtml(err.message); }
-    }));
-  }
-  if (adminDetail && adminDetail.kind === "passengers") bindPassengers(adminDetail.tripId);
-}
-
-function renderAdminDetail(detail, data) {
-  const { trips, bookings, travelers } = data;
-  if (detail.kind === "trips") {
-    return `<h2>Viagens ativas (${trips.length})</h2>` + (trips.length ? trips.map((t) => `
-      <article class="card clickable" data-open-trip="${t.id}">
-        <div class="route">${esc(t.origin)} → ${esc(t.destination)}</div>
-        <p class="muted">${fmtDate(t.date)} · ${esc(t.departTime)} · ${money(t.priceCents)} · ${t.confirmedPeople}/${t.minPeople} confirmados</p>
-      </article>`).join("") : `<p class="muted">Nenhuma viagem ativa.</p>`);
-  }
-  if (detail.kind === "bookings") {
-    const list = bookings.filter((b) => !b.cancelled);
-    return `<h2>Reservas confirmadas (${list.length})</h2>` + bookingTable(list, true);
-  }
-  if (detail.kind === "people") {
-    const byTrip = {};
-    bookings.filter((b) => !b.cancelled).forEach((b) => { (byTrip[b.tripId] = byTrip[b.tripId] || []).push(b); });
-    const keys = Object.keys(byTrip);
-    if (!keys.length) return `<h2>Pessoas confirmadas por viagem</h2><p class="muted">Nenhuma pessoa confirmada.</p>`;
-    return `<h2>Pessoas confirmadas por viagem</h2>` + keys.map((tripId) => {
-      const t = trips.find((x) => x.id === tripId);
-      return `<h3>${t ? esc(t.origin) + " → " + esc(t.destination) + " — " + fmtDate(t.date) : esc(tripId)} (${byTrip[tripId].length})</h3>` + bookingTable(byTrip[tripId], true);
-    }).join("");
-  }
-  if (detail.kind === "travelers") {
-    return `<h2>Viajantes cadastrados (${travelers.length})</h2>` + (travelers.length ? `
-      <div class="table-scroll"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>CPF</th></tr></thead><tbody>
-      ${travelers.map((a) => `<tr><td data-label="Nome">${esc(a.name)}</td><td data-label="E-mail">${esc(a.email)}</td><td data-label="Telefone">${esc(a.phone)}</td><td data-label="CPF">${esc(a.cpf)}</td></tr>`).join("")}
-      </tbody></table></div>` : `<p class="muted">Nenhum viajante cadastrado.</p>`);
-  }
-  if (detail.kind === "revenue") {
-    const paid = bookings.filter((b) => !b.cancelled && b.paymentStatus === "pago");
-    const pend = bookings.filter((b) => !b.cancelled && b.paymentStatus === "pendente");
-    const sum = (l) => l.reduce((n, b) => n + b.amountCents, 0);
-    return `<h2>Receita (teste)</h2>
-      <p>Pago: <strong>${money(sum(paid))}</strong> (${paid.length} reservas)</p>
-      <p>Pendente: <strong>${money(sum(pend))}</strong> (${pend.length} reservas)</p>
-      <p>Total: <strong>${money(sum(paid) + sum(pend))}</strong></p>
-      <p class="muted">Valores em modo de teste — nenhum valor real foi cobrado.</p>` + bookingTable(bookings.filter((b) => !b.cancelled), true);
-  }
-  if (detail.kind === "passengers") {
-    return `<div id="passengerSlot"><p class="muted">Carregando clientes da viagem...</p></div>`;
-  }
-  return "";
-}
-
-function bookingTable(list, withTrip) {
-  if (!list.length) return `<p class="muted">Nenhuma reserva.</p>`;
-  return `<div class="table-scroll"><table><thead><tr><th>Cliente</th><th>Viagem</th><th>Assento</th><th>Código</th><th>Valor</th><th>Pagamento</th></tr></thead><tbody>
-    ${list.map((b) => `<tr>
-      <td data-label="Cliente">${esc(b.traveler.name)}<br><span class="small muted">${esc(b.traveler.phone)} · ${esc(b.traveler.email)}</span></td>
-      <td data-label="Viagem">${b.trip ? esc(b.trip.destination) + " — " + fmtDate(b.trip.date) : "—"}</td>
-      <td data-label="Assento">${b.seat}</td><td data-label="Código">${esc(b.code)}</td><td data-label="Valor">${money(b.amountCents)}</td>
-      <td data-label="Pagamento"><span class="badge ${b.paymentStatus}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span></td>
-    </tr>`).join("")}</tbody></table></div>`;
-}
-
-async function bindPassengers(tripId) {
-  const slot = $("#passengerSlot");
-  if (!slot) return;
-  const s = getSession();
-  try {
-    const { trip, passengers } = await Api.adminTripPassengers({ token: s.adminToken, tripId });
-    slot.innerHTML = `
-      <h2>Clientes — ${esc(trip.origin)} → ${esc(trip.destination)}</h2>
-      <p class="muted">${fmtDate(trip.date)} · ${esc(trip.departTime)} · ${trip.confirmedPeople}/${trip.minPeople} confirmados</p>
-      <div id="passMsg"></div>
-      ${passengers.length === 0 ? `<p class="muted">Nenhum cliente nesta viagem ainda.</p>` : passengers.map((b) => `
-        <article class="card">
-          <p><strong>${esc(b.traveler.name)}</strong> ${b.cancelled ? `<span class="badge cancelada">Cancelada</span>` : ""}<br>
-          <span class="small muted">${esc(b.traveler.phone)} · ${esc(b.traveler.email)}</span></p>
-          <p>Assento ${b.seat} · Código ${esc(b.code)} · ${money(b.amountCents)}</p>
-          <p><span class="badge ${b.paymentStatus}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span></p>
-          <div class="row-actions">
-            <button type="button" class="btn small ${b.paymentStatus === "pago" ? "secondary" : "green"}" data-pay="${b.id}" data-status="${b.paymentStatus === "pago" ? "pendente" : "pago"}">
-              Marcar como ${b.paymentStatus === "pago" ? "pendente" : "pago"}</button>
-            ${b.traveler.phone ? `<a class="btn small green" href="${waLink(b.traveler.phone)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : ""}
-          </div>
-        </article>`).join("")}`;
-    slot.querySelectorAll("[data-pay]").forEach((btn) => btn.addEventListener("click", async () => {
-      try {
-        await Api.adminSetPaymentStatus({ token: s.adminToken, bookingId: btn.dataset.pay, paymentStatus: btn.dataset.status });
-        bindPassengers(tripId);
-      } catch (err) { const m = $("#passMsg"); if (m) m.innerHTML = alertHtml(err.message); }
-    }));
-  } catch (err) { slot.innerHTML = alertHtml(err.message); }
-}
-
-function renderAdminSetup() {
-  app.innerHTML = `
-    <h1>Administração — primeiro acesso</h1>
-    <p class="lead">Crie o e-mail e a senha do painel de administração. Guarde bem esses dados: só o dono entra no painel.</p>
-    <div id="setupMsg"></div>
-    <form id="setupForm" class="card">
-      <label for="aEmail">E-mail do painel</label>
-      <input id="aEmail" type="text" required autocomplete="username" placeholder="ex.: dono@sbviagens.com">
-      <label for="aPass">Senha do painel</label>
-      <input id="aPass" type="password" required minlength="6" autocomplete="new-password">
-      <button type="submit" class="btn">Criar acesso do painel</button>
-    </form>
-    <p><button type="button" class="btn orange" id="testLoginBtn">Entrar com login de teste (Teste / 123)</button></p>
-    <p class="small muted">O acesso do dono precisa de um e-mail válido. Para só testar, use o botão laranja acima — ele entra direto, sem digitar.</p>`;
-  $("#testLoginBtn").addEventListener("click", async () => {
-    const box = $("#setupMsg");
-    try { await Api.adminLogin({ email: "Teste", password: "123" }); render(); }
-    catch (err) { box.innerHTML = alertHtml(err.message); }
-  });
-  $("#setupForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await Api.adminSetup({ email: $("#aEmail").value, password: $("#aPass").value });
-      render();
-    } catch (err) { $("#setupMsg").innerHTML = alertHtml(err.message); }
-  });
-}
-
-function renderAdminLogin() {
-  app.innerHTML = `
-    <h1>Administração</h1>
-    <p class="lead">Entre com o e-mail e a senha do painel criados pelo dono no primeiro acesso. Para testar: e-mail <strong>Teste</strong>, senha <strong>123</strong>.</p>
-    <div id="adminLoginMsg"></div>
-    <form id="adminLoginForm" class="card">
-      <label for="aEmail">E-mail do painel</label>
-      <input id="aEmail" type="text" required autocomplete="username">
-      <label for="aPass">Senha do painel</label>
-      <input id="aPass" type="password" required autocomplete="current-password">
-      <button type="submit" class="btn">Entrar no painel</button>
-    </form>
-    <p><button type="button" class="btn orange" id="adminTestLoginBtn">Entrar com login de teste (Teste / 123)</button></p>`;
-  $("#adminTestLoginBtn").addEventListener("click", async () => {
-    const box = $("#adminLoginMsg");
-    try { await Api.adminLogin({ email: "Teste", password: "123" }); render(); }
-    catch (err) { box.innerHTML = alertHtml(err.message); }
-  });
-  $("#adminLoginForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await Api.adminLogin({ email: $("#aEmail").value, password: $("#aPass").value });
-      render();
-    } catch (err) { $("#adminLoginMsg").innerHTML = alertHtml(err.message); }
-  });
-}
-
-async function renderTripForm(editTripId) {
-  const s = getSession();
-  const ov = await Api.adminOverview({ token: s.adminToken });
-  const t = editTripId ? ov.trips.find((x) => x.id === editTripId) : null;
-  tripFormPhotos = t ? tripPhotos(t) : [];
-  const slot = $("#tripFormSlot");
-  if (!slot) return;
-  slot.innerHTML = `
-    <form id="tripForm" class="card">
-      <h2>${t ? "Editar viagem" : "Nova viagem única"}</h2>
-      <p class="muted">Origem fixa: <strong>Santa Cecília (SC)</strong>. A viagem só aparece para os viajantes depois de salva.</p>
-      <div id="tripFormMsg"></div>
-      <div class="form-row">
-        <div><label for="tDest">Destino</label><input id="tDest" required value="${esc(t ? t.destination : "")}" placeholder="Ex.: Beto Carrero"></div>
-        <div><label for="tDestState">Estado do destino</label><input id="tDestState" value="${esc(t ? t.destinationState : "SC")}" maxlength="2"></div>
-      </div>
-      <div class="form-row">
-        <div><label for="tDate">Data da viagem</label><input id="tDate" type="date" required value="${esc(t ? t.date : "")}"></div>
-        <div><label for="tDepart">Horário de saída</label><input id="tDepart" type="time" required value="${esc(t ? t.departTime : "")}"></div>
-      </div>
-      <div class="form-row">
-        <div><label for="tDuration">Duração (minutos)</label><input id="tDuration" type="number" min="30" max="2400" required value="${t ? t.durationMinutes : 180}"></div>
-        <div><label for="tPrice">Preço (R$)</label><input id="tPrice" type="number" min="1" step="0.01" required value="${t ? (t.priceCents / 100).toFixed(2) : "270.00"}"></div>
-      </div>
-      <div class="form-row">
-        <div><label for="tClass">Classe do ônibus</label><input id="tClass" value="${esc(t ? t.busClass : "Executivo")}" maxlength="30"></div>
-        <div><label for="tSeats">Total de assentos</label><input id="tSeats" type="number" min="10" max="60" required value="${t ? t.totalSeats : 46}"></div>
-      </div>
-      <label for="tMin">Mínimo de pessoas para a viagem acontecer</label>
-      <input id="tMin" type="number" min="1" max="60" required value="${t ? t.minPeople : 20}">
-      <label for="tAmenities">O que o ônibus oferece (uma por linha, até 8)</label>
-      <textarea id="tAmenities" rows="3" placeholder="Ar-condicionado&#10;Poltronas reclináveis&#10;Wi-Fi">${esc(t && t.amenities ? t.amenities.join("\n") : "")}</textarea>
-      <label for="tDesc">Descrição e observações da viagem — como vai ser</label>
-      <textarea id="tDesc" rows="4" maxlength="2000" placeholder="Conte como vai ser a viagem: embarque, paradas, o que está incluído...">${esc(t ? t.description || "" : "")}</textarea>
-      <label for="tPhoto">Fotos da viagem (portfólio) — adicione várias fotos</label>
-      <input id="tPhoto" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-      <p class="small muted">Fotos JPG, PNG ou WebP, até 6 MB cada. A primeira foto é a capa da viagem (a que aparece no cartão). Toque em “Remover” para tirar uma foto do portfólio.</p>
-      <div id="photoList" class="photo-list"></div>
-      <label for="tPhotoUrl">Ou adicione uma foto por link (URL)</label>
-      <div style="display:flex;gap:8px"><input id="tPhotoUrl" type="url" placeholder="https://..."><button type="button" class="btn small secondary" id="addPhotoUrlBtn" style="margin:0;white-space:nowrap">Adicionar</button></div>
-      <br><button type="submit" class="btn">${t ? "Salvar alterações" : "Criar viagem"}</button>
-      <button type="button" class="btn secondary" id="cancelTripForm">Cancelar</button>
-    </form>`;
-  // O formulário nasce no topo da aba Viagens (#tripFormSlot), antes dos
-  // cartões — sem rolar até ele, quem toca em "Editar viagem" estando
-  // lá embaixo no cartão não vê nada mudar na tela. Rola até o formulário.
-  if (typeof slot.scrollIntoView === "function") {
-    try { slot.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
-  }
-  $("#cancelTripForm").addEventListener("click", () => render());
-  // Portfólio: mostra as fotos já adicionadas, com botão de remover.
-  function updatePhotoList() {
-    const list = $("#photoList");
-    if (!list) return;
-    list.innerHTML = tripFormPhotos.map((p, i) => `<div class="photo-item"><img src="${p}" alt="Foto ${i + 1} da viagem">${i === 0 ? `<span class="cover-tag">Capa</span>` : ""}<button type="button" class="btn small secondary" data-remove-photo="${i}">Remover</button></div>`).join("");
-    list.querySelectorAll("[data-remove-photo]").forEach((b) => b.addEventListener("click", () => { tripFormPhotos.splice(Number(b.dataset.removePhoto), 1); updatePhotoList(); }));
-  }
-  updatePhotoList();
-  $("#tPhoto").addEventListener("change", async (e) => {
-    const files = Array.from(e.target.files || []);
-    for (const file of files) {
-      try { const data = await processPhoto(file); if (data) tripFormPhotos.push(data); }
-      catch (err) { $("#tripFormMsg").innerHTML = alertHtml(err.message); }
-    }
-    e.target.value = "";
-    updatePhotoList();
-  });
-  $("#addPhotoUrlBtn").addEventListener("click", () => {
-    const url = $("#tPhotoUrl").value.trim();
-    if (!/^https?:\/\/.+/.test(url)) { $("#tripFormMsg").innerHTML = alertHtml("Informe um link de imagem válido (https://...)."); return; }
-    tripFormPhotos.push(url);
-    $("#tPhotoUrl").value = "";
-    updatePhotoList();
-  });
-  $("#tripForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const trip = {
-      origin: ORIGIN, originState: ORIGIN_STATE,
-      destination: $("#tDest").value, destinationState: $("#tDestState").value,
-      date: $("#tDate").value, departTime: $("#tDepart").value,
-      durationMinutes: $("#tDuration").value,
-      priceCents: Math.round(Number($("#tPrice").value) * 100),
-      busClass: $("#tClass").value, totalSeats: $("#tSeats").value, minPeople: $("#tMin").value,
-      amenities: $("#tAmenities").value.split("\n").map((x) => x.trim()).filter(Boolean),
-      description: $("#tDesc").value, photos: tripFormPhotos, imageUrl: tripFormPhotos[0] || null,
-    };
-    try {
-      if (t) await Api.adminUpdateTrip({ token: s.adminToken, tripId: t.id, trip });
-      else await Api.adminCreateTrip({ token: s.adminToken, trip });
-      adminTab = "viagens";
-      render();
-    } catch (err) { $("#tripFormMsg").innerHTML = alertHtml(err.message); }
-  });
-}
-
 /* ------------------------------ início ------------------------------ */
 document.addEventListener("DOMContentLoaded", () => {
   $("#logoHome").addEventListener("click", (e) => { e.preventDefault(); go({ name: "home" }); });
@@ -1365,6 +812,5 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#footerPrivacyBtn").addEventListener("click", () => go({ name: "legal", doc: "privacy" }));
   $("#footerCookiesBtn").addEventListener("click", () => go({ name: "legal", doc: "cookies" }));
   $("#footerLgpdBtn").addEventListener("click", () => go({ name: "legal", doc: "lgpd" }));
-  $("#footerAdminBtn").addEventListener("click", () => { adminTab = "resumo"; adminDetail = null; go({ name: "admin" }); });
   render();
 });
