@@ -1,17 +1,24 @@
 rules_version = '2';
 
-// Regras do Storage para o SB Turismo (fotos das viagens).
-// Leitura pública das fotos (elas aparecem no cartão da viagem);
-// upload só de conta logada como admin. O upload das fotos hoje
-// é feito compactado pelo navegador e guardado na viagem; estas
-// regras valem para a evolução futura (upload direto ao Storage).
+// Regras do Storage para o SB Turismo — fotos das viagens (modo direto,
+// sem Cloud Functions). Leitura pública (as fotos aparecem no cartão da
+// viagem); upload só da dona (e-mail sbturismo.bus@gmail.com), só imagem
+// JPG/PNG/WebP de até 6 MB, só na pasta trip-photos/<id-da-viagem>/.
+// Publicar no console do Firebase → Storage → Regras, ou:
+//   firebase deploy --only storage
+// ATENÇÃO: estas regras SUBSTITUEM as regras antigas (que exigiam um
+// campo role == "admin" no documento do usuário — campo que não existe).
+// Com as regras antigas, todo upload de foto falha e o painel guarda a
+// foto como data URL na viagem (só fotos pequenas) — ver README.md.
 
 service firebase.storage {
   match /b/{bucket}/o {
-    match /trip-photos/{fileName} {
+    match /trip-photos/{tripId}/{fileName} {
       allow read: if true;
       allow write: if request.auth != null
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == "admin";
+        && request.auth.token.email == "sbturismo.bus@gmail.com"
+        && request.resource.contentType.matches("image/(jpeg|png|webp)")
+        && request.resource.size < 6 * 1024 * 1024;
     }
     match /{allPaths=**} {
       allow read, write: if false;

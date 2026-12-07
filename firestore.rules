@@ -1,35 +1,88 @@
 rules_version = '2';
 
-// Regras do Firestore para o SB Turismo.
-// O acesso de administração é guardado no documento `admin/config`
-// (criado pelo dono no primeiro acesso) e o servidor (Cloud Functions)
-// é quem valida as sessões de admin. O navegador nunca escreve
-// direto em `trips`, `bookings` ou `admin`: tudo passa pelas funções.
+// Regras do Firestore para o SB Turismo — MODO DIRETO (sem Cloud Functions).
+// Site do cliente e site do painel (admin) falam direto com o Firestore
+// pelo SDK Web. O acesso de administração é SÓ o e-mail
+// sbturismo.bus@gmail.com (conta criada no Firebase Authentication).
+// Publicar no console do Firebase → Firestore → Regras, ou:
+//   firebase deploy --only firestore:rules
+// Este arquivo é o MESMO nos dois repositórios (cliente e admin):
+// ele junta as permissões dos dois lados.
+//
+// - trips: catálogo público para leitura. A dona cria, edita, exclui e
+//   cancela. O cliente só (a) cria os 3 documentos-semente das viagens
+//   de teste (ids fixos, dados da semente) e (b) atualiza só os
+//   contadores takenSeats / confirmedCount ao reservar/cancelar.
+// - travelers/{uid}: cada viajante lê e escreve SÓ o próprio documento;
+//   a dona lê todos.
+// - bookings: a dona lê e altera todas (ex.: trocar Pago/Pendente);
+//   cada viajante só cria e lê as próprias, e só cancela as próprias.
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Viagens: qualquer pessoa pode ler o catálogo;
-    // a escrita é só pelo servidor (Cloud Functions).
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "sbturismo.bus@gmail.com";
+    }
+
+    // Ids determinísticos das 3 viagens de teste (ver TEST_TRIPS em app.js):
+    // santa-cecilia-<destino>|<data>|<hora da saída>.
+    function seedTripIds() {
+      return [
+        'santa-cecilia-beto-carrero|2026-12-19|06:00',
+        'santa-cecilia-gramado|2026-12-20|07:00',
+        'santa-cecilia-rio-de-janeiro|2026-12-18|00:58',
+      ];
+    }
+
     match /trips/{tripId} {
       allow read: if true;
-      allow write: if false;
+      // A dona pode tudo nas viagens.
+      allow create, update, delete: if isAdmin();
+      // Só a semente: usuário autenticado criando um dos 3 docs de teste,
+      // com os dados da semente (origem Santa Cecília, 46 assentos,
+      // mínimo 20, um dos 3 preços de teste).
+      allow create: if request.auth != null
+        && tripId in seedTripIds()
+        && request.resource.data.origin == 'Santa Cecília'
+        && request.resource.data.totalSeats == 46
+        && request.resource.data.minPeople == 20
+        && request.resource.data.priceCents in [12990, 18990, 27000];
+      // Só os contadores de ocupação, sempre coerentes entre si.
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['takenSeats', 'confirmedCount'])
+        && request.resource.data.confirmedCount == request.resource.data.takenSeats.size()
+        && request.resource.data.confirmedCount >= 0;
     }
 
-    // Reservas: leitura só da própria conta; escrita só pelo servidor.
+    // Perfil do viajante: cada um só lê e escreve o próprio documento
+    // (o doc tem o id = uid do Auth); a dona lê todos.
+    match /travelers/{userId} {
+      allow read: if isAdmin()
+        || (request.auth != null && request.auth.uid == userId);
+      allow create, update: if isAdmin()
+        || (request.auth != null && request.auth.uid == userId);
+      allow delete: if isAdmin();
+    }
+
+    // Reservas: a dona lê e altera todas; cada viajante só cria, lê e
+    // cancela as próprias.
     match /bookings/{bookingId} {
-      allow read: if request.auth != null
-        && resource.data.accountId == request.auth.uid;
-      allow write: if false;
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.accountId == request.auth.uid)
+        || (request.auth != null && resource.data.travelerId == request.auth.uid);
+      allow create: if request.auth != null
+        && (request.resource.data.accountId == request.auth.uid
+          || request.resource.data.travelerId == request.auth.uid);
+      allow update, delete: if isAdmin();
+      allow update: if request.auth != null
+        && resource.data.travelerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelled']);
     }
 
-    // Contas/usuários: cada um só lê o próprio documento.
-    match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow write: if false;
-    }
-
-    // Acesso do painel: ninguém lê ou escreve direto pelo navegador.
+    // Acesso do painel (legado, época das Cloud Functions): ninguém
+    // lê ou escreve direto pelo navegador.
     match /admin/{docId} {
       allow read, write: if false;
     }
