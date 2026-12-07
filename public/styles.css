@@ -55,6 +55,10 @@ a { color: var(--accent); }
    (classe .hl = #e8590c), bem grande e legível sobre o mosaico, dentro do
    painel branco translúcido .home-intro. */
 .home-intro h1 { font-size: 40px; line-height: 1.15; color: var(--accent); margin: 8px 0 12px; }
+/* Montanha-russa em miniatura circulando ao redor do título. */
+.coaster { margin: 4px 0 2px; }
+.coaster svg { width: 100%; height: auto; display: block; }
+@media (prefers-reduced-motion: reduce) { .coaster { display: none; } }
 .home-intro h1 .hl { color: var(--accent-2); }
 .home-intro .lead { margin-bottom: 0; }
 .section-title { display: inline-block; background: rgba(255, 255, 255, 0.92); border-radius: 999px; padding: 8px 18px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
