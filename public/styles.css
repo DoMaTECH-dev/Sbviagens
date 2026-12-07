@@ -63,6 +63,15 @@ a { color: var(--accent); }
 #app .price, #app .route, #app th, #app td, #app .lead {
   text-shadow: 0 1px 0 #fff, 0 0 12px rgba(255, 255, 255, 0.95), 0 0 20px rgba(255, 255, 255, 0.85);
 }
+/* Frase invisível sobre o mosaico (ex.: o aviso do Resumo do painel admin):
+   o halo branco acima NÃO bastava para o cinza .muted sobre as fotos.
+   Textos soltos diretamente sobre o mosaico — filhos diretos de #app, fora
+   de cartões/painéis — ganham painel branco SÓLIDO atrás, com texto escuro.
+   Textos dentro de .card / .home-intro / .legal / formulários já têm fundo
+   branco e não são afetados (não são filhos diretos de #app). */
+#app > p:not(.price), #app > ul { background: #ffffff; color: var(--text); border-radius: 12px; padding: 12px 16px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
+#app > p.muted, #app > div > p.muted { color: var(--text); }
+#app > div > p.muted { background: #ffffff; border-radius: 12px; padding: 12px 16px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
 @media (max-width: 560px) {
   .mosaic { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(9, 1fr); }
   .home-intro { padding: 14px 16px; }
