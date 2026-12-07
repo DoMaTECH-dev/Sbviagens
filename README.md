@@ -1,6 +1,6 @@
-# SB Viagens — código completo
+# SB Turismo — código completo
 
-Código-fonte completo e funcional do app **SB Viagens** (empresa Sandra Viagens), pronto para subir no GitHub e publicar no Firebase.
+Código-fonte completo e funcional do app **SB Turismo** (empresa Sandra Viagens), pronto para subir no GitHub e publicar no Firebase.
 
 > **O que é isto:** uma recriação completa e funcional do app que rodava no Muse, escrita a partir da especificação verificada (`MODELO-DE-DADOS.md` do pacote anterior) e das 22 ações reais do app original. Não é o código original do Muse (ele não é exportável), e sim um código novo, limpo e completo, que reproduz todas as funcionalidades. Atenção: no modo local existem dois logins de teste — o do painel (e-mail "Teste", senha "123") e o do viajante (e-mail "teste@sbviagens.com", senha "123") — senhas fracas, só para testar; crie o acesso próprio do dono e remova/troque os testes antes de usar com viajantes reais.
 
@@ -126,4 +126,4 @@ O app vem em **modo de teste**: Pix e cartão são simulados e nenhum valor real
 
 ---
 
-*SB Viagens — viagens únicas de ônibus, em datas específicas, que acontecem quando o grupo fecha. Desenvolvido por DoMa TECH.*
+*SB Turismo — viagens únicas de ônibus, em datas específicas, que acontecem quando o grupo fecha. Desenvolvido por DoMa TECH.*

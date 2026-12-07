@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Regras do Storage para o SB Viagens (fotos das viagens).
+// Regras do Storage para o SB Turismo (fotos das viagens).
 // Leitura pública das fotos (elas aparecem no cartão da viagem);
 // upload só de conta logada como admin. O upload das fotos hoje
 // é feito compactado pelo navegador e guardado na viagem; estas

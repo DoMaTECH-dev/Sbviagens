@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Regras do Firestore para o SB Viagens.
+// Regras do Firestore para o SB Turismo.
 // O acesso de administração é guardado no documento `admin/config`
 // (criado pelo dono no primeiro acesso) e o servidor (Cloud Functions)
 // é quem valida as sessões de admin. O navegador nunca escreve
