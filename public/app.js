@@ -1,5 +1,5 @@
 /* ============================================================================
-   SB Viagens — app completo (modo local + modo Firebase)
+   SB Turismo — app completo (modo local + modo Firebase)
    ----------------------------------------------------------------------------
    MODO LOCAL (padrão): os dados ficam no navegador (localStorage). Funciona
    sem nenhuma conta. É o modo usado ao abrir o site com `python3 -m
@@ -695,8 +695,7 @@ async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
     <div class="home-intro">
-    <p><span class="seal">Saídas de Santa Cecília (SC)</span></p>
-    <h1>Escolha sua próxima <span class="hl">viagem em grupo</span></h1>
+    <h1>Escolha sua próxima <span class="hl">aventura!</span></h1>
     <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
     </div>
     ${alertHtml(msg, "ok")}
@@ -964,7 +963,7 @@ const LEGAL_DOCS = {
   privacy: {
     title: "Política de Privacidade",
     body: `
-      <p>A SB Viagens coleta apenas os dados necessários para a sua reserva: nome, CPF, telefone, e-mail e data de nascimento.</p>
+      <p>A SB Turismo coleta apenas os dados necessários para a sua reserva: nome, CPF, telefone, e-mail e data de nascimento.</p>
       <p>Esses dados são usados somente para identificar você, confirmar a sua vaga na viagem, organizar o grupo e entrar em contato sobre a viagem.</p>
       <p>Não vendemos nem compartilhamos os seus dados com terceiros para propaganda. Os dados ficam guardados apenas enquanto forem necessários para a viagem e para o atendimento depois dela.</p>`,
   },
@@ -988,14 +987,14 @@ const LEGAL_DOCS = {
         <li><strong>Revogação:</strong> retirar o consentimento dado para o uso dos seus dados.</li>
       </ul>
       <h2>Como faço um pedido sobre os meus dados?</h2>
-      <p>Fale com a SB Viagens pelas nossas redes sociais ou diretamente com a equipe da viagem. Atendemos pedidos de acesso, correção e exclusão de dados pessoais.</p>`,
+      <p>Fale com a SB Turismo pelas nossas redes sociais ou diretamente com a equipe da viagem. Atendemos pedidos de acesso, correção e exclusão de dados pessoais.</p>`,
   },
 };
 function renderLegal(doc) {
   const d = LEGAL_DOCS[doc] || LEGAL_DOCS.privacy;
   app.innerHTML = `<div class="legal"><button type="button" class="btn back" id="legalBack"><span class="back-arrow">←</span> Voltar para as viagens</button>
     <h1>${d.title}</h1>${d.body}
-    <p class="muted">SB Viagens — viagens únicas de ônibus saindo de Santa Cecília (SC).</p></div>`;
+    <p class="muted">SB Turismo — viagens únicas de ônibus saindo de Santa Cecília (SC).</p></div>`;
   $("#legalBack").addEventListener("click", () => go({ name: "home" }));
 }
 
