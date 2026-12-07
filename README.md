@@ -7,7 +7,7 @@ Código-fonte completo e funcional do app **SB Viagens** (empresa Sandra Viagens
 ## O que o app faz
 
 - **Viagens únicas de ônibus saindo de Santa Cecília (SC)** — ex.: Beto Carrero, Gramado, Rio de Janeiro. Cada viagem tem data específica e só acontece quando o grupo fecha o número mínimo de pessoas (barra de progresso, quantas confirmaram e quantas faltam).
-- **Página inicial (fundo branco)** mostra as viagens de teste semeadas na primeira abertura (Beto Carrero, Gramado e Rio de Janeiro, todas saindo de Santa Cecília/SC) e depois só as viagens cadastradas no painel — sem filtro de origem/destino/data.
+- **Página inicial (mosaico de turismo ao fundo)** mostra as viagens de teste semeadas na primeira abertura (Beto Carrero, Gramado e Rio de Janeiro, todas saindo de Santa Cecília/SC) e depois só as viagens cadastradas no painel — sem filtro de origem/destino/data. O fundo é um mosaico denso de fotos de turismo (Rio de Janeiro, Lençóis Maranhenses, Beto Carrero, Gramado, Foz do Iguaçu, Salvador, Florianópolis, Jericoacoara e Chapada dos Veadeiros, em `public/images/mosaic/`), bem visível e colorido, com o cabeçalho, o título e os cartões brancos por cima; o azul bem clarinho #eef6fb fica como fundo caso as fotos não carreguem.
 - **Clicar numa viagem** abre a tela de detalhes: foto, data e horários, seção **"Como vai ser a viagem"** (descrição), o que o ônibus oferece, andamento do grupo, vagas restantes, preço e botão **"Reservar minha vaga"**.
 - **Conta do viajante** com e-mail e senha (nome, CPF, telefone, data de nascimento). As reservas ficam ligadas à conta. Em **"Minhas viagens"** dá para ver e cancelar reservas. A página inicial já abre com as viagens, sem pedir login — o login só é pedido ao reservar ou ao abrir "Minhas viagens" / "Área do viajante". Conta de teste do viajante: e-mail **teste@sbviagens.com**, senha **123** (há um botão "Entrar como viajante de teste" na tela de login; o campo de e-mail exige o e-mail completo com "@").
 - **Mapa de assentos** do ônibus para escolher o lugar.
@@ -31,8 +31,11 @@ sb-viagens-code/
 ├── .gitignore
 ├── public/
 │   ├── index.html            ← página do app
-│   ├── styles.css            ← todo o visual (fundo branco)
+│   ├── styles.css            ← todo o visual (mosaico de turismo ao fundo)
 │   ├── app.js                ← todo o app (telas, reservas, painel)
+│   ├── images/
+│   │   ├── rio-de-janeiro.jpg, beto-carrero.jpg, gramado.jpg  ← fotos das viagens de teste
+│   │   └── mosaic/           ← 9 fotos do mosaico de fundo (Rio, Lençóis, Beto Carrero, Gramado, Foz, Salvador, Floripa, Jeri, Chapada)
 │   └── firebase-config.js    ← configuração do Firebase (preencher ao publicar)
 └── functions/
     ├── package.json
