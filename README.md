@@ -18,7 +18,7 @@ Código-fonte completo e funcional do app **SB Viagens** (empresa Sandra Viagens
   - **Viagens**: criar nova viagem única **com foto** (JPG/PNG/WebP até 6 MB, com prévia) e descrição de como vai ser; **editar** e **excluir** (com confirmação; se a viagem tiver reserva de viajante com conta, a exclusão é recusada e o caminho é cancelar a viagem).
   - **Viajantes**: lista de viajantes cadastrados.
   - **Clientes da viagem**: clicando numa viagem, abre uma tela própria com os clientes (nome, telefone, e-mail, assento, código da passagem, valor e **Pago/Pendente**, com botão para alternar) e o botão verde **"Chamar no WhatsApp"**, que abre a conversa no número de WhatsApp cadastrado do cliente.
-- Rodapé: **"Desenvolvido por DoMa TECH"**.
+- Rodapé completo: links **"Política de Privacidade | Política de Cookies | Perguntas Frequentes – LGPD"** (cada um abre uma tela no próprio site com o texto resumido), **"Visite a nossa página"** com ícones do Facebook e do Instagram, e **"Copyright 2026 Todos os direitos reservados — Desenvolvido por DoMa TECH"**. Os links das redes sociais são placeholders — https://www.facebook.com/sbviagens e https://www.instagram.com/sbviagens — e a dona pode trocar os endereços em `public/index.html` quando tiver as páginas oficiais.
 
 ## Estrutura do projeto
 
