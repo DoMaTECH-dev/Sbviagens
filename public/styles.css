@@ -264,5 +264,5 @@ td, th { overflow-wrap: anywhere; }
 @keyframes loginIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes busDrive { 0% { left: -10%; opacity: 0; } 15% { opacity: 1; } 100% { left: 104%; opacity: 0; } }
 .auth-anim { position: relative; overflow: hidden; animation: loginIn .45s ease-out both; }
-.login-bus { position: absolute; top: 6px; left: -10%; font-size: 22px; color: #e8590c; animation: busDrive 1.2s ease-out .1s both; pointer-events: none; }
+.login-bus { position: absolute; top: 6px; left: -10%; font-size: 22px; color: #e8590c; animation: busDrive 2.4s ease-out .1s both; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .auth-anim, .login-bus { animation: none; } }
