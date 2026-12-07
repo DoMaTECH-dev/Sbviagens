@@ -794,8 +794,8 @@ async function renderHome(msg) {
     <div class="home-intro">
     <div class="coaster-mini" aria-hidden="true">
       <svg viewBox="0 0 340 44" role="img" aria-label="Montanha-russa em miniatura">
-        <path id="miniTrack" d="M2 40 C 18 40, 28 8, 52 8 C 76 8, 84 36, 104 36 C 120 36, 128 28, 142 28 C 150 28, 153 36, C 165 36, 168 26, 176 26 C 184 26, 188 36, 198 36 C 212 36, 218 26, 232 26 C 246 26, 252 36, 266 36 C 280 36, 288 28, 302 28 C 316 28, 324 36, 338 36" fill="none" stroke="#0a2e37" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M2 43.5 C 18 43.5, 28 11.5, 52 11.5 C 76 11.5, 84 39.5, 104 39.5 C 120 39.5, 128 31.5, 142 31.5 C 150 31.5, 153 39.5, C 165 39.5, 168 29.5, 176 29.5 C 184 29.5, 188 39.5, 198 39.5 C 212 39.5, 218 29.5, 232 29.5 C 246 29.5, 252 39.5, 266 39.5 C 280 39.5, 288 31.5, 302 31.5 C 316 31.5, 324 39.5, 338 39.5" fill="none" stroke="#0a2e37" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+        <path id="miniTrack" d="M2 40 C 18 40, 28 8, 52 8 C 76 8, 84 36, 104 36 C 120 36, 128 28, 142 28 C 150 28, 153 36, 159 36 C 165 36, 168 26, 176 26 C 184 26, 188 36, 198 36 C 212 36, 218 26, 232 26 C 246 26, 252 36, 266 36 C 280 36, 286 16, 300 16 C 314 16, 320 36, 338 36" fill="none" stroke="#0a2e37" stroke-width="3" stroke-linecap="round"/>
+        <path d="M2 43.5 C 18 43.5, 28 11.5, 52 11.5 C 76 11.5, 84 39.5, 104 39.5 C 120 39.5, 128 31.5, 142 31.5 C 150 31.5, 153 39.5, 159 39.5 C 165 39.5, 168 29.5, 176 29.5 C 184 29.5, 188 39.5, 198 39.5 C 212 39.5, 218 29.5, 232 29.5 C 246 29.5, 252 39.5, 266 39.5 C 280 39.5, 286 19.5, 300 19.5 C 314 19.5, 320 39.5, 338 39.5" fill="none" stroke="#0a2e37" stroke-width="2" stroke-linecap="round" opacity=".7"/>
         <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".8">
           <line x1="8" y1="39" x2="8" y2="44"/><line x1="20" y1="30" x2="20" y2="35"/>
           <line x1="32" y1="16" x2="32" y2="21"/><line x1="44" y1="10" x2="44" y2="15"/>
@@ -806,8 +806,8 @@ async function renderHome(msg) {
           <line x1="190" y1="35" x2="190" y2="40"/><line x1="206" y1="35" x2="206" y2="40"/>
           <line x1="220" y1="29" x2="220" y2="34"/><line x1="236" y1="27" x2="236" y2="32"/>
           <line x1="250" y1="33" x2="250" y2="38"/><line x1="264" y1="35" x2="264" y2="40"/>
-          <line x1="280" y1="32" x2="280" y2="37"/><line x1="294" y1="29" x2="294" y2="34"/>
-          <line x1="310" y1="30" x2="310" y2="35"/><line x1="326" y1="34" x2="326" y2="39"/>
+          <line x1="280" y1="34" x2="280" y2="39"/><line x1="292" y1="20" x2="292" y2="25"/>
+          <line x1="306" y1="18" x2="306" y2="23"/><line x1="320" y1="28" x2="320" y2="33"/><line x1="332" y1="34" x2="332" y2="39"/>
         </g>
         <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".55">
           <line x1="24" y1="26" x2="24" y2="44"/><line x1="38" y1="11" x2="38" y2="44"/>
@@ -823,6 +823,11 @@ async function renderHome(msg) {
           <line x1="210" y1="44" x2="232" y2="27"/><line x1="232" y1="44" x2="254" y2="36"/>
           <line x1="254" y1="44" x2="276" y2="36"/><line x1="276" y1="44" x2="298" y2="29"/>
           <line x1="298" y1="44" x2="320" y2="33"/>
+        </g>
+        <line x1="2" y1="43.5" x2="338" y2="43.5" stroke="#0a2e37" stroke-width="2" stroke-linecap="round"/>
+        <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".55">
+          <line x1="292" y1="20" x2="292" y2="43"/><line x1="306" y1="18" x2="306" y2="43"/>
+          <line x1="292" y1="43" x2="306" y2="18"/><line x1="306" y1="43" x2="292" y2="20"/>
         </g>
 <g>
           <animateMotion dur="6s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
