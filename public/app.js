@@ -794,17 +794,36 @@ async function renderHome(msg) {
     <div class="home-intro">
     <div class="coaster-mini" aria-hidden="true">
       <svg viewBox="0 0 340 44" role="img" aria-label="Montanha-russa em miniatura">
-        <path id="miniTrack" d="M2 36 C 34 36, 44 12, 74 12 C 104 12, 114 36, 140 36 L 150 36 A 11 11 0 1 1 172 36 L 200 36 C 214 36, 224 12, 244 12 C 264 12, 274 36, 300 36 L 338 36" fill="none" stroke="#0a2e37" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M2 39.5 C 34 39.5, 44 15.5, 74 15.5 C 104 15.5, 114 39.5, 140 39.5 L 150 39.5 A 11 11 0 1 1 172 39.5 L 200 39.5 C 214 39.5, 224 15.5, 244 15.5 C 264 15.5, 274 39.5, 300 39.5 L 338 39.5" fill="none" stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
+        <path id="miniTrack" d="M2 40 C 18 40, 28 8, 52 8 C 76 8, 84 36, 104 36 C 120 36, 128 28, 142 28 C 150 28, 153 36, 159 36 A 9 15 0 1 1 177 36 L 198 36 C 212 36, 218 26, 232 26 C 246 26, 252 36, 266 36 C 280 36, 288 28, 302 28 C 316 28, 324 36, 338 36" fill="none" stroke="#0a2e37" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M2 43.5 C 18 43.5, 28 11.5, 52 11.5 C 76 11.5, 84 39.5, 104 39.5 C 120 39.5, 128 31.5, 142 31.5 C 150 31.5, 153 39.5, 159 39.5 A 9 15 0 1 1 177 39.5 L 198 39.5 C 212 39.5, 218 29.5, 232 29.5 C 246 29.5, 252 39.5, 266 39.5 C 280 39.5, 288 31.5, 302 31.5 C 316 31.5, 324 39.5, 338 39.5" fill="none" stroke="#0a2e37" stroke-width="2" stroke-linecap="round" opacity=".7"/>
         <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".8">
-          <line x1="20" y1="34" x2="20" y2="41"/><line x1="58" y1="11" x2="58" y2="18"/>
-          <line x1="92" y1="20" x2="92" y2="27"/><line x1="128" y1="34" x2="128" y2="41"/>
-          <line x1="212" y1="27" x2="212" y2="34"/><line x1="232" y1="20" x2="232" y2="27"/>
-          <line x1="268" y1="34" x2="268" y2="41"/><line x1="312" y1="34" x2="312" y2="41"/>
+          <line x1="8" y1="39" x2="8" y2="44"/><line x1="20" y1="30" x2="20" y2="35"/>
+          <line x1="32" y1="16" x2="32" y2="21"/><line x1="44" y1="10" x2="44" y2="15"/>
+          <line x1="56" y1="9" x2="56" y2="14"/><line x1="68" y1="12" x2="68" y2="17"/>
+          <line x1="80" y1="22" x2="80" y2="27"/><line x1="92" y1="30" x2="92" y2="35"/>
+          <line x1="104" y1="35" x2="104" y2="40"/><line x1="118" y1="34" x2="118" y2="39"/>
+          <line x1="132" y1="29" x2="132" y2="34"/><line x1="146" y1="28" x2="146" y2="33"/>
+          <line x1="190" y1="35" x2="190" y2="40"/><line x1="206" y1="35" x2="206" y2="40"/>
+          <line x1="220" y1="29" x2="220" y2="34"/><line x1="236" y1="27" x2="236" y2="32"/>
+          <line x1="250" y1="33" x2="250" y2="38"/><line x1="264" y1="35" x2="264" y2="40"/>
+          <line x1="280" y1="32" x2="280" y2="37"/><line x1="294" y1="29" x2="294" y2="34"/>
+          <line x1="310" y1="30" x2="310" y2="35"/><line x1="326" y1="34" x2="326" y2="39"/>
         </g>
         <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".55">
-          <line x1="44" y1="26" x2="36" y2="44"/><line x1="44" y1="26" x2="52" y2="44"/>
-          <line x1="228" y1="26" x2="220" y2="44"/><line x1="228" y1="26" x2="236" y2="44"/>
+          <line x1="24" y1="26" x2="24" y2="44"/><line x1="38" y1="11" x2="38" y2="44"/>
+          <line x1="52" y1="9" x2="52" y2="44"/><line x1="66" y1="11" x2="66" y2="44"/>
+          <line x1="80" y1="22" x2="80" y2="44"/><line x1="94" y1="32" x2="94" y2="44"/>
+          <line x1="24" y1="26" x2="38" y2="44"/><line x1="38" y1="11" x2="52" y2="44"/>
+          <line x1="52" y1="9" x2="66" y2="44"/><line x1="66" y1="11" x2="80" y2="44"/>
+          <line x1="80" y1="22" x2="94" y2="44"/>
+          <line x1="156" y1="36" x2="156" y2="44"/><line x1="180" y1="36" x2="180" y2="44"/>
+          <line x1="156" y1="44" x2="180" y2="36"/><line x1="180" y1="44" x2="156" y2="36"/>
+          <line x1="210" y1="36" x2="210" y2="44"/><line x1="232" y1="27" x2="232" y2="44"/>
+          <line x1="254" y1="36" x2="254" y2="44"/><line x1="276" y1="36" x2="276" y2="44"/>
+          <line x1="298" y1="29" x2="298" y2="44"/><line x1="320" y1="33" x2="320" y2="44"/>
+          <line x1="210" y1="44" x2="232" y2="27"/><line x1="232" y1="44" x2="254" y2="36"/>
+          <line x1="254" y1="44" x2="276" y2="36"/><line x1="276" y1="44" x2="298" y2="29"/>
+          <line x1="298" y1="44" x2="320" y2="33"/>
         </g>
 <g>
           <animateMotion dur="6s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
@@ -825,7 +844,7 @@ async function renderHome(msg) {
           <circle cx="-10" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="0" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="10" cy="-18" r="1.2" fill="#ffd9b3"/>
         </g>
 <g>
-          <animateMotion dur="6s" begin="-2s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
+          <animateMotion dur="6s" begin="-0.35s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
           <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
           <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
           <circle cx="11" cy="-4" r="1.5" fill="#ffd400"/>
@@ -843,7 +862,7 @@ async function renderHome(msg) {
           <circle cx="-10" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="0" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="10" cy="-18" r="1.2" fill="#ffd9b3"/>
         </g>
 <g>
-          <animateMotion dur="6s" begin="-4s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
+          <animateMotion dur="6s" begin="-0.7s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
           <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
           <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
           <circle cx="11" cy="-4" r="1.5" fill="#ffd400"/>
