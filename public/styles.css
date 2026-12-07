@@ -287,8 +287,12 @@ td, th { overflow-wrap: anywhere; }
    arranca para a frente e só então o painel abre. */
 .cartoon-bus.departing { animation: busDepart 1.25s ease-in .1s both; }
 @keyframes busDepart { from { transform: translateX(0); } to { transform: translateX(120vw); } }
-.smoke .puff { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.smoke .puff { opacity: 0; transform-box: fill-box; transform-origin: center; animation: puff .9s ease-out both; }
+.smoke .puff.p1 { animation-delay: .2s; }
+.smoke .puff.p2 { animation-delay: .7s; }
+.smoke .puff.p3 { animation-delay: 1.2s; }
 .cartoon-bus.departing .puff { animation: puff .9s ease-out both; }
+.cartoon-bus.departing .puff.p1 { animation-delay: 0s; }
 .cartoon-bus.departing .puff.p2 { animation-delay: .18s; }
 .cartoon-bus.departing .puff.p3 { animation-delay: .36s; }
 @keyframes puff { 0% { opacity: 0; transform: translate(0,0) scale(.4); } 25% { opacity: .85; } 100% { opacity: 0; transform: translate(-52px,-30px) scale(1.7); } }
