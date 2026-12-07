@@ -866,8 +866,49 @@ function renderAuth(mode, msg) {
     <h1>${isLogin ? "Entrar" : "Criar sua conta"}</h1>
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
+    <div class="cartoon-bus" aria-hidden="true">
+      <svg viewBox="0 0 340 140" role="img" aria-label="Ônibus da SB Turismo">
+        <rect x="12" y="22" width="316" height="86" rx="20" fill="#e8590c" stroke="#c94a08" stroke-width="3"/>
+        <rect x="30" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
+        <rect x="108" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
+        <rect x="186" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
+        <rect x="264" y="36" width="44" height="32" rx="9" fill="#cfeefb"/>
+        <g class="passenger">
+          <circle cx="61" cy="56" r="11" fill="#ffcf9e"/>
+          <path d="M50 56 a11 11 0 0 1 22 0 z" fill="#5b3a1e"/>
+          <circle cx="57" cy="57" r="1.3" fill="#222"/><circle cx="65" cy="57" r="1.3" fill="#222"/>
+          <path d="M57 61 q4 3 8 0" stroke="#7a3b12" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <g class="wave"><circle cx="84" cy="50" r="4.5" fill="#ffcf9e"/><path d="M80 45 l0 -6 M83 44 l0 -7 M86 45 l0 -6" stroke="#ffcf9e" stroke-width="2" stroke-linecap="round"/></g>
+        </g>
+        <g class="passenger p2">
+          <circle cx="139" cy="56" r="11" fill="#f2b98a"/>
+          <path d="M128 56 a11 11 0 0 1 22 0 z" fill="#2b2b2b"/>
+          <circle cx="135" cy="57" r="1.3" fill="#222"/><circle cx="143" cy="57" r="1.3" fill="#222"/>
+          <path d="M135 61 q4 3 8 0" stroke="#7a3b12" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <g class="wave"><circle cx="162" cy="50" r="4.5" fill="#f2b98a"/><path d="M158 45 l0 -6 M161 44 l0 -7 M164 45 l0 -6" stroke="#f2b98a" stroke-width="2" stroke-linecap="round"/></g>
+        </g>
+        <g class="passenger p3">
+          <circle cx="217" cy="56" r="11" fill="#ffcf9e"/>
+          <path d="M206 56 a11 11 0 0 1 22 0 z" fill="#8a5a2b"/>
+          <circle cx="213" cy="57" r="1.3" fill="#222"/><circle cx="221" cy="57" r="1.3" fill="#222"/>
+          <path d="M213 61 q4 3 8 0" stroke="#7a3b12" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <g class="wave"><circle cx="240" cy="50" r="4.5" fill="#ffcf9e"/><path d="M236 45 l0 -6 M239 44 l0 -7 M242 45 l0 -6" stroke="#ffcf9e" stroke-width="2" stroke-linecap="round"/></g>
+        </g>
+        <g class="passenger p4">
+          <circle cx="286" cy="56" r="10" fill="#f2b98a"/>
+          <path d="M276 56 a10 10 0 0 1 20 0 z" fill="#0f3d4a"/>
+          <circle cx="282" cy="57" r="1.2" fill="#222"/><circle cx="290" cy="57" r="1.2" fill="#222"/>
+          <path d="M282 61 q4 3 8 0" stroke="#7a3b12" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <g class="wave"><circle cx="303" cy="50" r="4" fill="#f2b98a"/><path d="M300 45 l0 -5 M302 44 l0 -6 M305 45 l0 -5" stroke="#f2b98a" stroke-width="2" stroke-linecap="round"/></g>
+        </g>
+        <rect x="12" y="76" width="316" height="12" fill="#0f3d4a"/>
+        <text x="170" y="100" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff" font-family="system-ui, sans-serif">SB TURISMO</text>
+        <circle cx="86" cy="112" r="17" fill="#16262e"/><circle cx="86" cy="112" r="8" fill="#d7dee2"/>
+        <circle cx="254" cy="112" r="17" fill="#16262e"/><circle cx="254" cy="112" r="8" fill="#d7dee2"/>
+        <circle cx="322" cy="66" r="6" fill="#ffe08a"/>
+      </svg>
+    </div>
     <form id="authForm" class="card auth-anim">
-      <span class="login-bus" aria-hidden="true">🚌</span>
       ${isLogin ? "" : `
         <label for="fName">Nome completo</label>
         <input id="fName" required minlength="3" maxlength="120" autocomplete="name">
