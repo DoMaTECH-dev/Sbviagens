@@ -1,5 +1,5 @@
 /* ============================================================================
-   SB Viagens — Cloud Functions (servidor do app no Firebase)
+   SB Turismo — Cloud Functions (servidor do app no Firebase)
    ----------------------------------------------------------------------------
    As 22 ações do app, como endpoints HTTP POST /<ação> com JSON.
    O navegador chama estas funções quando `functionsBaseUrl` está preenchido
