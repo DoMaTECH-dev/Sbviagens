@@ -11,12 +11,15 @@
    "teste@sbviagens.com", senha "123") — senha fraca, só para testar.
    ESTE SITE É SÓ DO CLIENTE: não há administração aqui — nenhuma rota,
    tela, botão ou chamada de administração. O painel de administração
-   mora num site separado (SB Turismo Admin) e usa as Cloud Functions
-   de `functions/index.js`.
-   MODO FIREBASE: preencha `public/firebase-config.js` com `functionsBaseUrl`
-   (URL das Cloud Functions, ex.:
-   https://us-central1-sb-viagens.cloudfunctions.net/api). Aí cada ação
-   abaixo é enviada para o servidor, que guarda tudo no Firestore.
+   mora num site separado (SB Turismo Admin).
+   MODO FIREBASE: preencha `public/firebase-config.js` com a apiKey do app
+   Web do projeto "sb-turismo". Aí cada ação abaixo usa o SDK Web do
+   Firebase DIRETO — Auth (e-mail/senha) e Firestore — sem nenhuma
+   Cloud Function e sem fetch para servidor (o projeto está no plano
+   Spark, que não permite deploy de funções). Coleções usadas: "trips"
+   (viagens), "travelers" (perfil do viajante, doc = uid do Auth) e
+   "bookings" (reservas). O cliente nunca envia fotos: a viagem só
+   guarda URLs/caminhos em `photos`/`imageUrl`.
    As 10 ações do cliente seguem a especificação original do app
    (MODELO-DE-DADOS.md): register, login, logout, me, listtrips,
    gettripseats, createbooking, listmybookings, listbookingsbycpf e
@@ -211,14 +214,16 @@ function getSession() {
 function setSession(s) { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
 
 /* Derivados de uma viagem a partir das reservas confirmadas (não canceladas). */
-function tripStats(db, trip) {
-  const confirmed = db.bookings.filter((b) => b.tripId === trip.id && !b.cancelled);
-  const confirmedPeople = confirmed.length;
+function statsFromCount(trip, confirmedPeople) {
   const peopleNeeded = Math.max(0, trip.minPeople - confirmedPeople);
-  const seatsLeft = Math.max(0, trip.totalSeats - confirmed.length);
+  const seatsLeft = Math.max(0, trip.totalSeats - confirmedPeople);
   const groupStatus = confirmedPeople >= trip.minPeople ? "confirmada" : "formando";
   const progress = trip.minPeople > 0 ? Math.min(100, Math.round((confirmedPeople / trip.minPeople) * 100)) : 100;
   return { confirmedPeople, peopleNeeded, seatsLeft, groupStatus, progress };
+}
+function tripStats(db, trip) {
+  const confirmed = db.bookings.filter((b) => b.tripId === trip.id && !b.cancelled);
+  return statsFromCount(trip, confirmed.length);
 }
 function tripWithStats(db, trip) {
   return { ...trip, ...tripStats(db, trip) };
@@ -237,23 +242,150 @@ function publicTrip(db, trip) {
   return { ...t, photos, imageUrl: photos[0] || null };
 }
 
-/* ------------------------------ API (mesmas 22 ações) ------------------------------ */
-const REMOTE = (window.SB_FIREBASE && window.SB_FIREBASE.functionsBaseUrl) || "";
-async function callRemote(action, body) {
-  const res = await fetch(REMOTE.replace(/\/$/, "") + "/" + action, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body || {}),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.ok === false) throw new Error(data.error || ("Falha na ação " + action));
-  return data;
+/* ------------------------------ Firebase (Auth + Firestore direto) ------------------------------ */
+/* MODO FIREBASE: ativo quando `public/firebase-config.js` tem apiKey e o SDK
+   Web carregou (tags em index.html). Usa Auth + Firestore direto, sem
+   Cloud Functions e sem fetch para servidor. Sem apiKey (ou sem SDK), o
+   app cai no modo local (localStorage) e nada abaixo é usado. */
+const FB_CONFIG = window.SB_FIREBASE || {};
+let FIREBASE = false;
+let fbAuth = null, fbDb = null, fbAuthReady = null;
+try {
+  if (FB_CONFIG.apiKey && typeof firebase !== "undefined") {
+    if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
+    fbAuth = firebase.auth();
+    fbDb = firebase.firestore();
+    /* A sessão do Auth é restaurada de forma assíncrona: as ações do
+       Firebase esperam o primeiro onAuthStateChanged antes de rodar. */
+    fbAuthReady = new Promise((resolve) => {
+      const unsub = fbAuth.onAuthStateChanged(() => { unsub(); resolve(); });
+    });
+    FIREBASE = true;
+  }
+} catch (e) {
+  console.warn("Firebase indisponível, usando modo local:", e);
+  FIREBASE = false; fbAuth = null; fbDb = null; fbAuthReady = null;
+}
+async function fbReady() { if (fbAuthReady) await fbAuthReady; }
+function fbUid() { const u = fbAuth && fbAuth.currentUser; return u ? u.uid : null; }
+function fbTsToIso(v) {
+  if (!v) return "";
+  if (typeof v === "string") return v;
+  if (typeof v.toDate === "function") { try { return v.toDate().toISOString(); } catch { return ""; } }
+  return "";
+}
+/* Mensagens amigáveis para os erros do Auth (o código original do
+   Firebase — auth/email-already-in-use etc. — nunca aparece na tela). */
+function fbAuthErrorMessage(err) {
+  const code = (err && err.code) || "";
+  if (code === "auth/email-already-in-use") return "Já existe uma conta com esse e-mail. Faça login.";
+  if (code === "auth/invalid-email") return "Informe um e-mail válido.";
+  if (code === "auth/weak-password") return "A senha precisa ter pelo menos 6 caracteres.";
+  if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") return "E-mail ou senha incorretos.";
+  if (code === "auth/network-request-failed") return "Sem conexão com a internet. Verifique a conexão e tente de novo.";
+  if (code === "auth/too-many-requests") return "Muitas tentativas. Aguarde um pouco e tente de novo.";
+  return (err && err.message) || "Não foi possível falar com o servidor. Tente de novo.";
+}
+/* Doc do Firestore → viagem no formato que a UI já espera (o mesmo do
+   modo local: departTime, durationMinutes, priceCents, totalSeats,
+   minPeople, photos/imageUrl, arriveTime...). Os contadores takenSeats /
+   confirmedCount são mantidos pelo cliente ao reservar/cancelar e são a
+   fonte do andamento do grupo e das vagas — assim a página inicial mostra
+   o progresso mesmo sem login, sem precisar ler as reservas dos outros
+   viajantes (que têm CPF e telefone). */
+function fbTripFromDoc(doc) {
+  const d = doc.data() || {};
+  const photos = Array.isArray(d.photos) ? d.photos.filter((p) => typeof p === "string" && p.trim()) : [];
+  return {
+    id: doc.id,
+    origin: d.origin || ORIGIN, originState: d.originState || ORIGIN_STATE,
+    destination: d.destination || "", destinationState: d.destinationState || "SC",
+    date: d.date || "", departTime: d.departTime || "",
+    arriveTime: d.arriveTime || "", arriveNextDay: !!d.arriveNextDay,
+    durationMinutes: Number(d.durationMinutes) || 0,
+    priceCents: Math.round(Number(d.priceCents) || 0),
+    busClass: d.busClass || "Executivo",
+    totalSeats: Number(d.totalSeats) || 46, minPeople: Number(d.minPeople) || 1,
+    description: d.description || "",
+    amenities: Array.isArray(d.amenities) ? d.amenities : [],
+    photos, imageUrl: photos[0] || d.imageUrl || null,
+    cancelled: !!d.cancelled, createdAt: fbTsToIso(d.createdAt),
+    takenSeats: Array.isArray(d.takenSeats) ? d.takenSeats.map(Number).filter((n) => n > 0) : [],
+    confirmedCount: Number(d.confirmedCount) || 0,
+  };
+}
+function fbPublicTrip(t) {
+  const withStats = { ...t, ...statsFromCount(t, t.confirmedCount) };
+  const photos = tripPhotos(withStats);
+  return { ...withStats, photos, imageUrl: photos[0] || null };
+}
+/* Doc do Firestore → reserva no formato que a UI já espera (o mesmo do
+   modo local: code, seat, paymentMethod, paymentStatus, traveler,
+   amountCents, cancelled, createdAt e trip com o andamento do grupo). */
+function fbPublicBooking(doc, tripsById) {
+  const d = doc.data() || {};
+  const trip = tripsById[d.tripId];
+  return {
+    id: doc.id, code: d.code || "", tripId: d.tripId || "", seat: Number(d.seat) || 0,
+    paymentMethod: d.paymentMethod || "pix", paymentStatus: d.paymentStatus || "pendente",
+    traveler: d.traveler || { name: d.name || "", cpf: d.cpf || "", email: d.email || "", phone: d.phone || "", birthDate: d.birthDate || "" },
+    amountCents: Math.round(Number(d.amountCents) || 0),
+    cancelled: d.status === "cancelled" || d.cancelled === true,
+    createdAt: fbTsToIso(d.createdAt),
+    trip: trip ? { destination: trip.destination, destinationState: trip.destinationState, date: trip.date, departTime: trip.departTime, ...statsFromCount(trip, trip.confirmedCount) } : null,
+  };
+}
+async function fbTripsById() {
+  const snap = await fbDb.collection("trips").get();
+  const map = {};
+  snap.docs.forEach((doc) => { map[doc.id] = fbTripFromDoc(doc); });
+  return map;
+}
+/* Lê o perfil do viajante (doc "travelers"/uid). Sem doc (conta criada
+   fora do cadastro), devolve o mínimo a partir do usuário do Auth. */
+async function fbReadTraveler(uid) {
+  const user = fbAuth.currentUser;
+  try {
+    const doc = await fbDb.collection("travelers").doc(uid).get();
+    if (doc.exists) {
+      const d = doc.data() || {};
+      return { id: uid, name: d.name || "", email: d.email || (user && user.email) || "", cpf: d.cpf || "", phone: d.phone || "", birthDate: d.birthDate || "" };
+    }
+  } catch (e) { console.warn("Não foi possível ler o perfil do viajante:", e); }
+  return { id: uid, name: (user && user.displayName) || "", email: (user && user.email) || "", cpf: "", phone: "", birthDate: "" };
+}
+/* Semeia as 3 viagens de teste no Firestore SÓ quando a coleção "trips"
+   está vazia (espelha o modo local: nunca sobrescreve viagens da dona).
+   A escrita é feita em lote com os ids determinísticos das viagens; se
+   as regras do Firestore bloquearem a criação (ver firestore.rules), o
+   erro é engolido aqui e a página segue com as viagens que já existem —
+   nesse caso a dona cria as viagens no painel ou pelo console. */
+async function fbSeedTestTripsIfEmpty() {
+  const snap = await fbDb.collection("trips").limit(1).get();
+  if (!snap.empty) return false;
+  const now = new Date().toISOString();
+  const batch = fbDb.batch();
+  for (const t of TEST_TRIPS) {
+    const trip = validateTripInput({ origin: ORIGIN, originState: ORIGIN_STATE, ...t }, true);
+    trip.id = tripIdFor(trip);
+    trip.cancelled = false;
+    trip.createdAt = now;
+    trip.takenSeats = [];
+    trip.confirmedCount = 0;
+    const { id, ...data } = trip;
+    batch.set(fbDb.collection("trips").doc(id), data);
+  }
+  await batch.commit();
+  return true;
 }
 
+/* ------------------------------ API (as 10 ações do cliente) ------------------------------ */
+/* Cada ação tem dois caminhos: MODO FIREBASE (apiKey preenchida — Auth +
+   Firestore direto) e MODO LOCAL (localStorage, quando a apiKey está
+   vazia). A UI chama só estes métodos e não sabe qual modo está ativo. */
 const Api = {
   /* --- conta do viajante --- */
   async register({ name, email, password, cpf, phone, birthDate }) {
-    if (REMOTE) return callRemote("register", { name, email, password, cpf, phone, birthDate });
     name = String(name || "").trim();
     email = String(email || "").trim().toLowerCase();
     cpf = String(cpf || "").trim(); phone = String(phone || "").trim();
@@ -263,6 +395,23 @@ const Api = {
     if (digits(cpf).length < 11) throw new Error("Informe um CPF válido.");
     if (digits(phone).length < 8) throw new Error("Informe um telefone/WhatsApp válido.");
     if (!birthDate) throw new Error("Informe a data de nascimento.");
+    if (FIREBASE) {
+      await fbReady();
+      let cred;
+      try {
+        cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+      } catch (err) { throw new Error(fbAuthErrorMessage(err)); }
+      const uid = cred.user.uid;
+      /* Perfil do viajante em "travelers", com o doc = uid do Auth. */
+      try {
+        await fbDb.collection("travelers").doc(uid).set({
+          name, email, cpf, phone, birthDate,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (err) { throw new Error("Conta criada, mas não foi possível salvar o perfil. Tente entrar de novo."); }
+      const s = getSession(); s.travelerToken = uid; s.travelerId = uid; setSession(s);
+      return { ok: true, token: uid, account: { id: uid, name, email, cpf, phone, birthDate } };
+    }
     const db = loadDb();
     if (db.accounts.some((a) => a.email === email)) throw new Error("Já existe uma conta com esse e-mail. Faça login.");
     const account = { id: uid(), name, email, passHash: await sha256(password), cpf, phone, birthDate, createdAt: new Date().toISOString() };
@@ -273,7 +422,18 @@ const Api = {
     return { ok: true, token: tok, account: publicAccount(account) };
   },
   async login({ email, password }) {
-    if (REMOTE) return callRemote("login", { email, password });
+    if (FIREBASE) {
+      await fbReady();
+      email = String(email || "").trim().toLowerCase();
+      let cred;
+      try {
+        cred = await fbAuth.signInWithEmailAndPassword(email, password || "");
+      } catch (err) { throw new Error(fbAuthErrorMessage(err)); }
+      const uid = cred.user.uid;
+      const s = getSession(); s.travelerToken = uid; s.travelerId = uid; setSession(s);
+      const account = await fbReadTraveler(uid);
+      return { ok: true, token: uid, account };
+    }
     email = String(email || "").trim().toLowerCase();
     const db = loadDb();
     const account = db.accounts.find((a) => a.email === email);
@@ -283,14 +443,26 @@ const Api = {
     return { ok: true, token: tok, account: publicAccount(account) };
   },
   async logout({ token: tok }) {
-    if (REMOTE) return callRemote("logout", { token: tok });
+    if (FIREBASE) {
+      await fbReady();
+      try { await fbAuth.signOut(); } catch {}
+      const s = getSession();
+      delete s.travelerToken; delete s.travelerId;
+      setSession(s);
+      return { ok: true };
+    }
     const s = getSession();
     if (s.travelerToken === tok) { delete s.travelerToken; delete s.travelerId; }
     setSession(s);
     return { ok: true };
   },
   async me({ token: tok }) {
-    if (REMOTE) return callRemote("me", { token: tok });
+    if (FIREBASE) {
+      await fbReady();
+      const uid = fbUid();
+      if (!uid) return { ok: true, account: null };
+      return { ok: true, account: await fbReadTraveler(uid) };
+    }
     const s = getSession();
     if (!tok || s.travelerToken !== tok || !s.travelerId) return { ok: true, account: null };
     const db = loadDb();
@@ -299,19 +471,98 @@ const Api = {
   },
   /* --- viagens e reservas --- */
   async listTrips() {
-    if (REMOTE) return callRemote("listtrips", {});
+    if (FIREBASE) {
+      await fbReady();
+      try { await fbSeedTestTripsIfEmpty(); } catch (e) { console.warn("Não foi possível semear as viagens de teste:", e); }
+      const snap = await fbDb.collection("trips").get();
+      const trips = snap.docs.map(fbTripFromDoc).filter((t) => !t.cancelled)
+        .sort((a, b) => (a.date + a.departTime).localeCompare(b.date + b.departTime))
+        .map(fbPublicTrip);
+      return { ok: true, trips };
+    }
     const db = loadDb();
     const trips = db.trips.filter((t) => !t.cancelled).sort((a, b) => (a.date + a.departTime).localeCompare(b.date + b.departTime)).map((t) => publicTrip(db, t));
     return { ok: true, trips };
   },
   async getTripSeats({ tripId }) {
-    if (REMOTE) return callRemote("gettripseats", { tripId });
+    if (FIREBASE) {
+      await fbReady();
+      try {
+        /* Assentos ocupados a partir das reservas da viagem (não canceladas). */
+        const snap = await fbDb.collection("bookings").where("tripId", "==", tripId).get();
+        const taken = snap.docs.map((d) => d.data())
+          .filter((b) => b.status !== "cancelled" && !b.cancelled)
+          .map((b) => Number(b.seat)).filter((n) => n > 0);
+        return { ok: true, takenSeats: taken };
+      } catch (e) {
+        /* As regras só deixam cada viajante ler as próprias reservas, então
+           essa consulta pode ser negada — aí valem os contadores públicos
+           da viagem (takenSeats), mantidos ao reservar/cancelar. */
+        const doc = await fbDb.collection("trips").doc(tripId).get();
+        const taken = doc.exists ? fbTripFromDoc(doc).takenSeats : [];
+        return { ok: true, takenSeats: taken };
+      }
+    }
     const db = loadDb();
     const taken = db.bookings.filter((b) => b.tripId === tripId && !b.cancelled).map((b) => b.seat);
     return { ok: true, takenSeats: taken };
   },
   async createBooking({ token: tok, tripId, seat, paymentMethod, traveler }) {
-    if (REMOTE) return callRemote("createbooking", { token: tok, tripId, seat, paymentMethod, traveler });
+    if (FIREBASE) {
+      await fbReady();
+      const uid = fbUid();
+      if (!uid) throw new Error("Faça login para reservar.");
+      if (!["pix", "cartao"].includes(paymentMethod)) throw new Error("Escolha Pix ou cartão.");
+      const t = traveler || {};
+      const tName = String(t.name || "").trim();
+      const tCpf = String(t.cpf || "").trim();
+      const tPhone = String(t.phone || "").trim();
+      const tEmail = String(t.email || "").trim().toLowerCase();
+      const tBirth = String(t.birthDate || "");
+      if (!tName || digits(tCpf).length < 11) throw new Error("Confira os dados do viajante (nome e CPF).");
+      // TODO: pagamento real — aqui o pagamento é simulado (modo de teste).
+      // Para cobrar de verdade, ligue o provedor de pagamento neste ponto
+      // e só crie a reserva como "pago" após a confirmação do provedor.
+      const tripRef = fbDb.collection("trips").doc(tripId);
+      const bookingRef = fbDb.collection("bookings").doc();
+      const code = bookingCode();
+      let trip = null;
+      /* Transação: confere o assento no documento da viagem, grava a
+         reserva e atualiza os contadores da viagem (takenSeats /
+         confirmedCount) de uma só vez — dois viajantes não pegam o mesmo
+         assento ao mesmo tempo. */
+      await fbDb.runTransaction(async (tx) => {
+        const tripSnap = await tx.get(tripRef);
+        if (!tripSnap.exists) throw new Error("Viagem não encontrada.");
+        trip = fbTripFromDoc(tripSnap);
+        if (trip.cancelled) throw new Error("Viagem não encontrada.");
+        seat = Number(seat);
+        if (!seat || seat < 1 || seat > trip.totalSeats) throw new Error("Escolha um assento válido.");
+        if (trip.takenSeats.includes(seat)) throw new Error("Esse assento já está ocupado.");
+        const takenSeats = [...trip.takenSeats, seat].sort((a, b) => a - b);
+        tx.set(bookingRef, {
+          tripId, travelerId: uid, accountId: uid,
+          name: tName, email: tEmail, phone: tPhone, cpf: tCpf, cpfDigits: digits(tCpf),
+          seat, code, amountCents: trip.priceCents,
+          paymentMethod, paymentStatus: "pendente", status: "ativa", cancelled: false,
+          traveler: { name: tName, cpf: tCpf, email: tEmail, phone: tPhone, birthDate: tBirth },
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        tx.update(tripRef, { takenSeats, confirmedCount: takenSeats.length });
+      });
+      /* Atualiza o perfil do viajante com os dados da reserva. */
+      await fbDb.collection("travelers").doc(uid).set(
+        { name: tName, cpf: tCpf, phone: tPhone, birthDate: tBirth }, { merge: true }
+      ).catch(() => {});
+      const booking = {
+        id: bookingRef.id, code, tripId, seat,
+        paymentMethod, paymentStatus: "pendente",
+        traveler: { name: tName, cpf: tCpf, email: tEmail, phone: tPhone, birthDate: tBirth },
+        amountCents: trip.priceCents, cancelled: false, createdAt: new Date().toISOString(),
+        trip: { destination: trip.destination, destinationState: trip.destinationState, date: trip.date, departTime: trip.departTime, ...statsFromCount(trip, trip.confirmedCount + 1) },
+      };
+      return { ok: true, booking, testMode: true };
+    }
     const s = getSession();
     if (!tok || s.travelerToken !== tok || !s.travelerId) throw new Error("Faça login para reservar.");
     const db = loadDb();
@@ -341,7 +592,16 @@ const Api = {
     return { ok: true, booking: publicBooking(db, booking), testMode: true };
   },
   async listMyBookings({ token: tok }) {
-    if (REMOTE) return callRemote("listmybookings", { token: tok });
+    if (FIREBASE) {
+      await fbReady();
+      const uid = fbUid();
+      if (!uid) throw new Error("Faça login para ver suas viagens.");
+      const snap = await fbDb.collection("bookings").where("travelerId", "==", uid).get();
+      const tripsById = await fbTripsById();
+      const bookings = snap.docs.map((d) => fbPublicBooking(d, tripsById))
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+      return { ok: true, bookings };
+    }
     const s = getSession();
     if (!tok || s.travelerToken !== tok || !s.travelerId) throw new Error("Faça login para ver suas viagens.");
     const db = loadDb();
@@ -349,14 +609,43 @@ const Api = {
     return { ok: true, bookings };
   },
   async listBookingsByCpf({ cpf }) {
-    if (REMOTE) return callRemote("listbookingsbycpf", { cpf });
+    if (FIREBASE) {
+      await fbReady();
+      const snap = await fbDb.collection("bookings").where("cpfDigits", "==", digits(cpf)).get();
+      const tripsById = await fbTripsById();
+      const bookings = snap.docs.map((d) => fbPublicBooking(d, tripsById))
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+      return { ok: true, bookings };
+    }
     const db = loadDb();
     const d = digits(cpf);
     const bookings = db.bookings.filter((b) => digits(b.traveler.cpf) === d).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((b) => publicBooking(db, b));
     return { ok: true, bookings };
   },
   async cancelBooking({ token: tok, code }) {
-    if (REMOTE) return callRemote("cancelbooking", { token: tok, code });
+    if (FIREBASE) {
+      await fbReady();
+      const uid = fbUid();
+      if (!uid) throw new Error("Faça login para cancelar.");
+      const wanted = String(code || "").trim().toUpperCase();
+      const snap = await fbDb.collection("bookings").where("travelerId", "==", uid).get();
+      const doc = snap.docs.find((d) => String(d.data().code || "").toUpperCase() === wanted);
+      if (!doc) throw new Error("Reserva não encontrada.");
+      const data = doc.data() || {};
+      if (data.status === "cancelled" || data.cancelled) throw new Error("Essa reserva já estava cancelada.");
+      /* Libera o assento nos contadores da viagem junto com o cancelamento. */
+      await fbDb.runTransaction(async (tx) => {
+        const tripRef = fbDb.collection("trips").doc(data.tripId);
+        const tripSnap = await tx.get(tripRef);
+        tx.update(doc.ref, { status: "cancelled", cancelled: true });
+        if (tripSnap.exists) {
+          const trip = fbTripFromDoc(tripSnap);
+          const takenSeats = trip.takenSeats.filter((s) => s !== Number(data.seat));
+          tx.update(tripRef, { takenSeats, confirmedCount: takenSeats.length });
+        }
+      });
+      return { ok: true };
+    }
     const s = getSession();
     if (!tok || s.travelerToken !== tok || !s.travelerId) throw new Error("Faça login para cancelar.");
     const db = loadDb();
@@ -588,7 +877,7 @@ function renderAuth(mode, msg) {
         <label for="fPhone">Telefone / WhatsApp</label>
         <input id="fPhone" required inputmode="tel" placeholder="(49) 99999-9999">`}
       <label for="fEmail">E-mail</label>
-      <input id="fEmail" type="email" required autocomplete="email" placeholder="teste@sbviagens.com">
+      <input id="fEmail" type="email" required autocomplete="email" placeholder="${FIREBASE ? "voce@email.com" : "teste@sbviagens.com"}">
       <label for="fPass">Senha</label>
       <input id="fPass" type="password" required minlength="6" autocomplete="${isLogin ? "current-password" : "new-password"}">
       <button type="submit" class="btn">${isLogin ? "Entrar" : "Criar conta e entrar"}</button>
@@ -597,7 +886,10 @@ function renderAuth(mode, msg) {
         : `Já tem conta? <button type="button" class="linklike" id="switchAuth">Entrar</button>`}</p>
     </form>`;
   $("#switchAuth").addEventListener("click", () => renderAuth(isLogin ? "register" : "login"));
-  if (isLogin) {
+  /* Login de teste do viajante — SÓ no modo local. No modo Firebase não
+     existe conta de teste: o viajante cria a própria conta em "Criar conta"
+     (nenhuma senha é criada no navegador com valor fixo). */
+  if (isLogin && !FIREBASE) {
     // Login de teste do viajante: o campo de e-mail é type="email", então
     // "teste" sozinho é bloqueado pelo navegador ("inclua um @"). O botão
     // abaixo entra direto com o e-mail completo, sem precisar digitar.
