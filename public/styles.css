@@ -119,7 +119,7 @@ p { color: #33475b; }
 .btn.danger { background: #9c1f18; font-weight: 800; }
 .btn.green { background: #14632a; font-weight: 800; }
 .btn.orange { background: var(--accent-2); box-shadow: 0 4px 14px rgba(232, 89, 12, 0.35); }
-.btn.small { padding: 11px 18px; margin: 0; }
+.btn.small { padding: 8px 14px; margin: 0; font-size: 14px; }
 .btn.orange:hover { box-shadow: 0 8px 20px rgba(232, 89, 12, 0.4); }
 /* Botão "Voltar": também forte — verde-escuro sólido com texto branco,
    nada de pílula branca apagada sobre o mosaico. */
@@ -153,8 +153,11 @@ p { color: #33475b; }
 .stat.revenue-stat { display: block; width: 100%; margin: 16px 0 0; padding: 28px 26px; }
 .stat.revenue-stat .lbl { display: block; margin-bottom: 6px; }
 .stat.revenue-stat .num { display: block; font-size: 48px; color: var(--accent-2); }
-.admin-exit { margin: 28px 0 8px; }
-.admin-exit .btn { width: 100%; margin: 0; }
+/* Saída do painel: "Voltar ao site" e "Sair do painel" juntos, lá embaixo,
+   lado a lado (empilham no celular estreito) e menores que os botões
+   principais — nada de botão em largura total. */
+.admin-exit { display: flex; gap: 10px; flex-wrap: wrap; margin: 28px 0 8px; }
+.admin-exit .btn { flex: 1 1 auto; margin: 0; }
 @media (max-width: 480px) {
   .stat { padding: 20px 16px; }
   .stat .num { font-size: 34px; }

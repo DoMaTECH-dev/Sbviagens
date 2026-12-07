@@ -1062,7 +1062,6 @@ async function renderAdmin() {
   }
 
   app.innerHTML = `
-    <button type="button" class="btn back" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar ao site</button>
     <h1>Painel de administração</h1>
     ${(ADMIN_LOGIN_DISABLED_FOR_TESTING && !REMOTE)
       ? `<p class="alert info">⚠️ Acesso livre para teste — o login do painel está desativado temporariamente. Qualquer pessoa que abrir o site entra aqui. Reative o login antes do uso real.</p>`
@@ -1074,7 +1073,7 @@ async function renderAdmin() {
       <button type="button" class="tab ${adminTab === "viajantes" && !adminDetail ? "active" : ""}" data-tab="viajantes">Viajantes</button>
     </div>
     <div id="adminBody">${body}</div>
-    <div class="admin-exit"><button type="button" class="btn secondary" id="adminLogoutBtn">Sair do painel</button></div>`;
+    <div class="admin-exit"><button type="button" class="btn back small" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar ao site</button><button type="button" class="btn secondary small" id="adminLogoutBtn">Sair do painel</button></div>`;
 
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
   $("#adminLogoutBtn").addEventListener("click", async () => {
