@@ -792,6 +792,22 @@ async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
     <div class="home-intro">
+    <div class="coaster-mini" aria-hidden="true">
+      <svg viewBox="0 0 340 44" role="img" aria-label="Montanha-russa em miniatura">
+        <path id="miniTrack" d="M2 36 C 34 36, 44 12, 74 12 C 104 12, 114 36, 144 36 C 174 36, 184 12, 214 12 C 244 12, 254 36, 284 36 L 338 36" fill="none" stroke="#0a2e37" stroke-width="2.5" stroke-linecap="round"/>
+        <g>
+          <animateMotion dur="6s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
+          <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
+          <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
+          <circle cx="-6" cy="2" r="2.5" fill="#222"/><circle cx="6" cy="2" r="2.5" fill="#222"/>
+          <circle cx="-5" cy="-14" r="3" fill="#ffd9b3"/><circle cx="5" cy="-14" r="3" fill="#ffd9b3"/>
+          <g stroke="#222" stroke-width="1.5" stroke-linecap="round">
+            <line x1="-7" y1="-11" x2="-10" y2="-18"/><line x1="-3" y1="-11" x2="0" y2="-18"/>
+            <line x1="3" y1="-11" x2="0" y2="-18"/><line x1="7" y1="-11" x2="10" y2="-18"/>
+          </g>
+        </g>
+      </svg>
+    </div>
     <h1>Escolha sua próxima <span class="hl">aventura!</span></h1>
     <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
     </div>
