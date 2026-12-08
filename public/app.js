@@ -530,7 +530,10 @@ const Api = {
           traveler: { name: tName, cpf: tCpf, email: tEmail, phone: tPhone, birthDate: tBirth },
           createdAt: firebase.firestore.FieldValue.serverTimestamp(),
         });
-        tx.update(tripRef, { takenSeats, confirmedCount: takenSeats.length });
+        /* A lista passengerUids da viagem marca quem tem reserva: é ela
+           que as regras do Firestore usam para liberar o rastreio ao
+           vivo só para os viajantes dessa viagem (ver firestore.rules). */
+        tx.update(tripRef, { takenSeats, confirmedCount: takenSeats.length, passengerUids: firebase.firestore.FieldValue.arrayUnion(uid) });
       });
       /* Atualiza o perfil do viajante com os dados da reserva. */
       await fbDb.collection("travelers").doc(uid).set(
@@ -623,7 +626,8 @@ const Api = {
         if (tripSnap.exists) {
           const trip = fbTripFromDoc(tripSnap);
           const takenSeats = trip.takenSeats.filter((s) => s !== Number(data.seat));
-          tx.update(tripRef, { takenSeats, confirmedCount: takenSeats.length });
+          /* Sai da lista de passageiros: perde o acesso ao rastreio. */
+          tx.update(tripRef, { takenSeats, confirmedCount: takenSeats.length, passengerUids: firebase.firestore.FieldValue.arrayRemove(uid) });
         }
       });
       return { ok: true };
@@ -688,6 +692,212 @@ function validateTripInput(input, isNew) {
   return t;
 }
 
+/* ------------------------------ rastreio ao vivo do ônibus ------------------------------
+   "Ônibus ao vivo": quando a dona inicia o rastreio no painel, o celular
+   dela envia a posição do ônibus para o Firestore
+   (trips/{tripId}/tracking/live) e o viajante com reserva nessa viagem vê
+   o ônibus se movendo no mapa aqui no site. A localização NUNCA aparece
+   para quem não tem reserva na viagem: as regras do Firestore só deixam
+   ler quem está na lista passengerUids da viagem (ver firestore.rules).
+   Mapa: Leaflet + OpenStreetMap (CDN, sem chave de API). A rota desenhada
+   é a linha reta de Santa Cecília (SC) até o destino — não é a rota
+   rodoviária. */
+const ORIGIN_COORDS = [-26.9576, -50.4267]; // Santa Cecília, SC
+const DEST_COORDS = {
+  "sao-francisco-do-sul": [-26.2433, -48.6378],
+  "penha": [-26.7744, -48.6475],
+  "pomerode": [-26.7411, -49.1758],
+  "passeio-de-trem-serra-do-mar": [-25.4742, -48.8347], // Morretes (Serra do Mar)
+  "ametista-do-sul": [-27.3578, -53.1836],
+  "beto-carrero": [-26.8014, -48.6139],
+  "piratuba": [-27.4222, -51.7739],
+  "aparecida": [-22.8464, -45.2328],
+  "rio-de-janeiro": [-22.9068, -43.1729],
+  "foz-do-iguacu": [-25.5469, -54.5882],
+  "caldas-novas": [-17.7414, -48.6253],
+  "gramado": [-29.3747, -50.8764],
+};
+function slugText(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function destCoordsFor(trip) {
+  if (!trip) return null;
+  return DEST_COORDS[slugText(trip.destination)] || null;
+}
+/* Distância em linha reta (km) entre dois pontos — fórmula de Haversine. */
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+    + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180)
+    * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function fmtKm(km) {
+  if (km == null || !isFinite(km)) return "—";
+  if (km < 1) return Math.round(km * 1000) + " m";
+  return km.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " km";
+}
+function fmtEta(min) {
+  if (min == null || !isFinite(min) || min < 0) return null;
+  if (min < 1) return "menos de 1 min";
+  const m = Math.round(min);
+  if (m < 60) return "≈ " + m + " min";
+  return "≈ " + Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0");
+}
+function fmtStale(updatedAtMs) {
+  if (!updatedAtMs) return "";
+  const min = Math.max(0, Math.round((Date.now() - updatedAtMs) / 60000));
+  if (min < 1) return "agora mesmo";
+  if (min === 1) return "há 1 min";
+  return "há " + min + " min";
+}
+function trackingUpdatedMs(data) {
+  if (!data) return null;
+  const v = data.updatedAt;
+  if (v && typeof v.toDate === "function") { try { return v.toDate().getTime(); } catch { return null; } }
+  if (typeof v === "number") return v;
+  if (typeof v === "string") { const t = Date.parse(v); return isFinite(t) ? t : null; }
+  return null;
+}
+/* Status do ônibus em pt-BR, a partir da posição ao vivo. */
+function trackingStatusFor(trip, pos) {
+  if (!pos || pos.active !== true) return { key: "waiting", text: "O rastreio começa quando o ônibus sair" };
+  const dest = destCoordsFor(trip);
+  const dDest = dest ? haversineKm(pos.lat, pos.lng, dest[0], dest[1]) : null;
+  const dOrig = haversineKm(pos.lat, pos.lng, ORIGIN_COORDS[0], ORIGIN_COORDS[1]);
+  if (dDest != null && dDest < 0.5) return { key: "arrived", text: "Chegou" };
+  if (dDest != null && dDest < 3) return { key: "arriving", text: "Chegando" };
+  if (dOrig < 1) return { key: "boarding", text: "Aguardando embarque" };
+  return { key: "enroute", text: "A caminho" };
+}
+/* Marcador do ônibus: um ÔNIBUS laranja (identidade SB Turismo), não um
+   alfinete — dá para reconhecer de relance no mapa. */
+function busMarkerHtml() {
+  return `<div class="bus-marker"><svg viewBox="0 0 64 64" width="46" height="46" role="img" aria-label="Ônibus"><rect x="8" y="10" width="48" height="34" rx="8" fill="#e8590c" stroke="#c94a08" stroke-width="2"/><rect x="13" y="16" width="12" height="10" rx="2" fill="#cfeefb"/><rect x="27" y="16" width="12" height="10" rx="2" fill="#cfeefb"/><rect x="41" y="16" width="10" height="10" rx="2" fill="#cfeefb"/><rect x="13" y="30" width="38" height="4" fill="#0f3d4a"/><circle cx="20" cy="46" r="6" fill="#16262e"/><circle cx="20" cy="46" r="2.5" fill="#d7dee2"/><circle cx="44" cy="46" r="6" fill="#16262e"/><circle cx="44" cy="46" r="2.5" fill="#d7dee2"/><circle cx="53" cy="34" r="2.5" fill="#ffe08a"/></svg><span class="bus-tag">Ônibus</span></div>`;
+}
+function mapPinHtml(label, color) {
+  return `<div class="map-pin"><span class="map-pin-dot" style="background:${color}"></span><span class="map-pin-label">${esc(label)}</span></div>`;
+}
+
+/* Cada mapa ao vivo montado na tela (detalhe da viagem ou Minhas viagens).
+   Ao trocar de tela, stopLiveTrackingAll() cancela as escutas do Firestore
+   e remove os mapas — sem isso o Leaflet reclamaria de "map container is
+   already initialized" e as escutas continuariam gastando leitura. */
+let liveTrackControllers = [];
+function stopLiveTrackingAll() {
+  for (const c of liveTrackControllers) { try { c.destroy(); } catch {} }
+  liveTrackControllers = [];
+}
+/* Monta a seção "Ônibus ao vivo" num slot já na página. Só deve ser
+   chamada para viagens em que o viajante logado TEM reserva (quem chama
+   confere isso antes) — quem não tem reserva nem vê a seção. */
+function mountLiveTracking(slot, trip) {
+  if (!slot || !trip || !slot.isConnected) return;
+  if (!meAccount) return;
+  slot.innerHTML = `<div class="live-track">
+    <h2>Ônibus ao vivo</h2>
+    <p class="live-status waiting" data-role="status">O rastreio começa quando o ônibus sair</p>
+    <div data-role="mapwrap" hidden><div class="live-map" data-role="map"></div>
+    <p class="live-info" data-role="info"></p></div>
+    <p class="small muted" data-role="updated"></p>
+  </div>`;
+  const statusEl = slot.querySelector('[data-role="status"]');
+  const mapWrap = slot.querySelector('[data-role="mapwrap"]');
+  const mapEl = slot.querySelector('[data-role="map"]');
+  const infoEl = slot.querySelector('[data-role="info"]');
+  const updatedEl = slot.querySelector('[data-role="updated"]');
+  const ctl = { map: null, busMarker: null, unsub: null, destroyed: false };
+  ctl.destroy = function () {
+    ctl.destroyed = true;
+    if (ctl.unsub) { try { ctl.unsub(); } catch {} ctl.unsub = null; }
+    if (ctl.map) { try { ctl.map.remove(); } catch {} ctl.map = null; ctl.busMarker = null; }
+  };
+  function setWaiting() {
+    statusEl.className = "live-status waiting";
+    statusEl.textContent = "O rastreio começa quando o ônibus sair";
+    infoEl.textContent = ""; updatedEl.textContent = "";
+    mapWrap.hidden = true;
+    if (ctl.map) { ctl.map.remove(); ctl.map = null; ctl.busMarker = null; }
+  }
+  function ensureMap() {
+    if (ctl.map) return true;
+    if (typeof L === "undefined") {
+      statusEl.textContent = "O mapa não carregou — verifique a conexão com a internet.";
+      return false;
+    }
+    const map = L.map(mapEl, { zoomControl: true, scrollWheelZoom: false });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>" }).addTo(map);
+    L.marker(ORIGIN_COORDS, { icon: L.divIcon({ className: "", html: mapPinHtml("Santa Cecília", "#0f3d4a"), iconSize: [120, 44], iconAnchor: [60, 11] }) }).addTo(map);
+    const bounds = [ORIGIN_COORDS];
+    const dest = destCoordsFor(trip);
+    if (dest) {
+      L.marker(dest, { icon: L.divIcon({ className: "", html: mapPinHtml(trip.destination, "#e8590c"), iconSize: [120, 44], iconAnchor: [60, 11] }) }).addTo(map);
+      L.polyline([ORIGIN_COORDS, dest], { color: "#e8590c", weight: 4, opacity: 0.85, dashArray: "8 6" }).addTo(map);
+      bounds.push(dest);
+    }
+    map.fitBounds(bounds, { padding: [30, 30] });
+    ctl.map = map;
+    setTimeout(() => { try { map.invalidateSize(); } catch {} }, 60);
+    return true;
+  }
+  function updateFromData(data) {
+    if (!data || data.active !== true || typeof data.lat !== "number" || typeof data.lng !== "number") { setWaiting(); return; }
+    mapWrap.hidden = false;
+    if (!ensureMap()) return;
+    const pos = { lat: data.lat, lng: data.lng, active: true };
+    const st = trackingStatusFor(trip, pos);
+    statusEl.className = "live-status " + st.key;
+    statusEl.textContent = st.text;
+    const dest = destCoordsFor(trip);
+    const dDest = dest ? haversineKm(data.lat, data.lng, dest[0], dest[1]) : null;
+    let info = "";
+    if (dDest != null) {
+      info = "Faltam " + fmtKm(dDest) + " até " + trip.destination;
+      const speed = (typeof data.speed === "number" ? data.speed : null);
+      if (speed != null && speed >= 2) {
+        const eta = fmtEta((dDest / (speed * 3.6)) * 60);
+        if (eta) info += " · chegada prevista em " + eta;
+      }
+    }
+    infoEl.textContent = info;
+    const updMs = trackingUpdatedMs(data);
+    updatedEl.textContent = updMs
+      ? "Última posição " + fmtStale(updMs) + (Date.now() - updMs > 5 * 60 * 1000 ? " — o rastreio pode estar pausado" : "")
+      : "";
+    const ll = [data.lat, data.lng];
+    if (!ctl.busMarker) {
+      ctl.busMarker = L.marker(ll, { icon: L.divIcon({ className: "", html: busMarkerHtml(), iconSize: [56, 66], iconAnchor: [28, 37] }), zIndexOffset: 1000 }).addTo(ctl.map);
+      ctl.map.panTo(ll, { animate: true });
+    } else {
+      ctl.busMarker.setLatLng(ll);
+      // Mantém o ônibus visível: só move o mapa se ele saiu da tela.
+      if (!ctl.map.getBounds().contains(ll)) ctl.map.panTo(ll, { animate: true });
+    }
+  }
+  liveTrackControllers.push(ctl);
+  if (!FIREBASE) { setWaiting(); return; }
+  try {
+    ctl.unsub = fbDb.collection("trips").doc(trip.id).collection("tracking").doc("live")
+      .onSnapshot((snap) => { if (!ctl.destroyed) updateFromData(snap.exists ? snap.data() : null); },
+        () => { if (!ctl.destroyed) setWaiting(); });
+  } catch { setWaiting(); }
+}
+/* Detalhe da viagem: a seção só aparece se o viajante logado tem reserva
+   (não cancelada) nesta viagem. */
+async function mountTripLiveTracking(trip, slot) {
+  if (!meAccount || !slot) return;
+  try {
+    const s = getSession();
+    const { bookings } = await Api.listMyBookings({ token: s.travelerToken });
+    if (!slot.isConnected) return;
+    const hasBooking = bookings.some((b) => b.tripId === trip.id && !b.cancelled);
+    if (!hasBooking) return;
+    mountLiveTracking(slot, trip);
+  } catch { /* sem rastreio visível se não der para conferir a reserva */ }
+}
+
 /* ------------------------------ telas (UI) ------------------------------ */
 let route = { name: "home" };
 let meAccount = null;
@@ -728,6 +938,7 @@ function renderNav() {
 }
 
 async function render() {
+  stopLiveTrackingAll();
   await refreshMe();
   renderNav();
   try {
@@ -934,6 +1145,7 @@ async function renderTripDetail(tripId) {
     <h2>Andamento do grupo</h2>
     <div class="progress"><div style="width:${t.progress}%"></div></div>
     <p>${t.confirmedPeople} de ${t.minPeople} pessoas confirmadas · ${t.groupStatus === "confirmada" ? "grupo fechado — a viagem vai acontecer!" : "faltam " + t.peopleNeeded + " pessoas para a viagem acontecer"} · ${t.seatsLeft} vagas restantes</p>
+    <div id="liveTrackSlot"></div>
     <p class="price">${money(t.priceCents)}</p>
     <p class="muted">Pagamento em modo de teste (Pix ou cartão simulados).</p>
     <button type="button" class="btn" id="reserveBtn">Reservar minha vaga</button>`;
@@ -949,6 +1161,8 @@ async function renderTripDetail(tripId) {
     if (!meAccount) { go({ name: "auth", mode: "login" }); return; }
     go({ name: "booking", tripId: t.id });
   });
+  // Ônibus ao vivo: só aparece para quem tem reserva nesta viagem.
+  mountTripLiveTracking(t, $("#liveTrackSlot"));
 }
 
 /* ------------------------------ login / cadastro ------------------------------ */
@@ -1161,10 +1375,16 @@ async function renderMyTrips() {
         ${b.trip ? `<div class="progress"><div style="width:${b.trip.progress}%"></div></div>
         <p class="small">${b.trip.confirmedPeople} de ${b.trip.minPeople} confirmados · ${b.trip.groupStatus === "confirmada" ? "viagem confirmada!" : "faltam " + b.trip.peopleNeeded + " pessoas"}</p>` : ""}
         <p class="price">${money(b.amountCents)}</p>
+        <div class="live-track-slot" data-booking="${esc(b.id)}"></div>
         ${!b.cancelled ? `<button type="button" class="btn danger small" data-cancel="${esc(b.code)}">Cancelar reserva</button>` : ""}
       </article>`).join("")}
     <button type="button" class="btn secondary" data-go="home">Ver viagens</button>`;
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
+  // Ônibus ao vivo em cada reserva (só quem tem a reserva vê o mapa).
+  app.querySelectorAll(".live-track-slot").forEach((slotEl) => {
+    const b = all.find((x) => x.id === slotEl.dataset.booking);
+    if (b && b.trip && !b.cancelled) mountLiveTracking(slotEl, { id: b.tripId, destination: b.trip.destination, destinationState: b.trip.destinationState });
+  });
   app.querySelectorAll("[data-cancel]").forEach((btn) => btn.addEventListener("click", async () => {
     if (!confirm("Cancelar esta reserva? O assento será liberado.")) return;
     try {
