@@ -696,7 +696,8 @@ function validateTripInput(input, isNew) {
    "Ônibus ao vivo": quando a dona inicia o rastreio no painel, o celular
    dela envia a posição do ônibus para o Firestore
    (trips/{tripId}/tracking/live) e o viajante com reserva nessa viagem vê
-   o ônibus se movendo no mapa aqui no site. A localização NUNCA aparece
+   o ônibus se movendo no mapa em Minhas viagens (área logada). A
+   localização NUNCA aparece
    para quem não tem reserva na viagem: as regras do Firestore só deixam
    ler quem está na lista passengerUids da viagem (ver firestore.rules).
    Mapa: Leaflet + OpenStreetMap (CDN, sem chave de API). A rota desenhada
@@ -781,10 +782,11 @@ function mapPinHtml(label, color) {
   return `<div class="map-pin"><span class="map-pin-dot" style="background:${color}"></span><span class="map-pin-label">${esc(label)}</span></div>`;
 }
 
-/* Cada mapa ao vivo montado na tela (detalhe da viagem ou Minhas viagens).
-   Ao trocar de tela, stopLiveTrackingAll() cancela as escutas do Firestore
-   e remove os mapas — sem isso o Leaflet reclamaria de "map container is
-   already initialized" e as escutas continuariam gastando leitura. */
+/* Cada mapa ao vivo montado na tela (só em Minhas viagens, dentro da área
+   logada). Ao trocar de tela, stopLiveTrackingAll() cancela as escutas do
+   Firestore e remove os mapas — sem isso o Leaflet reclamaria de "map
+   container is already initialized" e as escutas continuariam gastando
+   leitura. */
 let liveTrackControllers = [];
 function stopLiveTrackingAll() {
   for (const c of liveTrackControllers) { try { c.destroy(); } catch {} }
@@ -883,19 +885,6 @@ function mountLiveTracking(slot, trip) {
       .onSnapshot((snap) => { if (!ctl.destroyed) updateFromData(snap.exists ? snap.data() : null); },
         () => { if (!ctl.destroyed) setWaiting(); });
   } catch { setWaiting(); }
-}
-/* Detalhe da viagem: a seção só aparece se o viajante logado tem reserva
-   (não cancelada) nesta viagem. */
-async function mountTripLiveTracking(trip, slot) {
-  if (!meAccount || !slot) return;
-  try {
-    const s = getSession();
-    const { bookings } = await Api.listMyBookings({ token: s.travelerToken });
-    if (!slot.isConnected) return;
-    const hasBooking = bookings.some((b) => b.tripId === trip.id && !b.cancelled);
-    if (!hasBooking) return;
-    mountLiveTracking(slot, trip);
-  } catch { /* sem rastreio visível se não der para conferir a reserva */ }
 }
 
 /* ------------------------------ telas (UI) ------------------------------ */
@@ -1145,7 +1134,6 @@ async function renderTripDetail(tripId) {
     <h2>Andamento do grupo</h2>
     <div class="progress"><div style="width:${t.progress}%"></div></div>
     <p>${t.confirmedPeople} de ${t.minPeople} pessoas confirmadas · ${t.groupStatus === "confirmada" ? "grupo fechado — a viagem vai acontecer!" : "faltam " + t.peopleNeeded + " pessoas para a viagem acontecer"} · ${t.seatsLeft} vagas restantes</p>
-    <div id="liveTrackSlot"></div>
     <p class="price">${money(t.priceCents)}</p>
     <p class="muted">Pagamento em modo de teste (Pix ou cartão simulados).</p>
     <button type="button" class="btn" id="reserveBtn">Reservar minha vaga</button>`;
@@ -1161,8 +1149,6 @@ async function renderTripDetail(tripId) {
     if (!meAccount) { go({ name: "auth", mode: "login" }); return; }
     go({ name: "booking", tripId: t.id });
   });
-  // Ônibus ao vivo: só aparece para quem tem reserva nesta viagem.
-  mountTripLiveTracking(t, $("#liveTrackSlot"));
 }
 
 /* ------------------------------ login / cadastro ------------------------------ */
