@@ -17,6 +17,10 @@ rules_version = '2';
 //   a dona lê todos.
 // - bookings: a dona lê e altera todas (ex.: trocar Pago/Pendente);
 //   cada viajante só cria e lê as próprias, e só cancela as próprias.
+// - trips/{tripId}/tracking/live: a posição ao vivo do ônibus. Só a dona
+//   escreve; só a dona e os viajantes com reserva nessa viagem leem.
+//   Quem tem reserva é a lista passengerUids do documento da viagem
+//   (preenchida ao reservar, removida ao cancelar).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -24,6 +28,27 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email == "sbturismo.bus@gmail.com";
+    }
+
+    // Quem tem reserva numa viagem: a lista passengerUids do documento
+    // da viagem (preenchida ao reservar, removida ao cancelar). É ela que
+    // libera o rastreio ao vivo só para os viajantes daquela viagem.
+    function isTripPassenger(tripId) {
+      let trip = get(/databases/$(database)/documents/trips/$(tripId)).data;
+      return ('passengerUids' in trip) && (request.auth.uid in trip.passengerUids);
+    }
+
+    // A lista passengerUids só pode mudar pelo próprio uid de quem
+    // escreve: adicionar o próprio uid (reserva) ou remover o próprio
+    // uid (cancelamento). Ninguém mexe no uid de outro viajante.
+    function passengerUidsOnlyOwn() {
+      let before = resource.data.get('passengerUids', []);
+      let after = request.resource.data.get('passengerUids', []);
+      return after == before
+        || (after.hasAll(before) && after.size() == before.size() + 1
+            && request.auth.uid in after && !(request.auth.uid in before))
+        || (before.hasAll(after) && before.size() == after.size() + 1
+            && request.auth.uid in before && !(request.auth.uid in after));
     }
 
     // Ids determinísticos das 3 viagens de teste (ver TEST_TRIPS em app.js):
@@ -49,11 +74,23 @@ service cloud.firestore {
         && request.resource.data.totalSeats == 46
         && request.resource.data.minPeople == 20
         && request.resource.data.priceCents in [12990, 18990, 27000];
-      // Só os contadores de ocupação, sempre coerentes entre si.
+      // Só os contadores de ocupação, sempre coerentes entre si, e a
+      // lista de passageiros da viagem (só o próprio uid, ao reservar
+      // ou cancelar — é ela que libera o rastreio ao vivo).
       allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['takenSeats', 'confirmedCount'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['takenSeats', 'confirmedCount', 'passengerUids'])
         && request.resource.data.confirmedCount == request.resource.data.takenSeats.size()
-        && request.resource.data.confirmedCount >= 0;
+        && request.resource.data.confirmedCount >= 0
+        && passengerUidsOnlyOwn();
+    }
+
+    // Rastreio ao vivo do ônibus (trips/{tripId}/tracking/live): a
+    // posição do ônibus. Só a dona escreve; só a dona e os viajantes
+    // com reserva nessa viagem leem. Ninguém sem reserva — e ninguém
+    // sem login — vê onde o ônibus está.
+    match /trips/{tripId}/tracking/{trackingId} {
+      allow read: if isAdmin() || (request.auth != null && isTripPassenger(tripId));
+      allow create, update, delete: if isAdmin();
     }
 
     // Perfil do viajante: cada um só lê e escreve o próprio documento
