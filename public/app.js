@@ -1161,8 +1161,12 @@ async function renderTripDetail(tripId) {
   const photos = tripPhotos(t);
   const galleryHtml = photos.length > 1
     ? `<div class="gallery">
-        <img class="gallery-main" id="galleryMain" src="${photos[0]}" alt="Foto de ${esc(t.destination)}">
-        <div class="gallery-thumbs">${photos.map((p, i) => `<button type="button" class="gallery-thumb ${i === 0 ? "active" : ""}" data-photo="${i}" aria-label="Ver foto ${i + 1}"><img src="${p}" alt="Foto ${i + 1} de ${esc(t.destination)}"></button>`).join("")}</div>
+        <div class="gallery-stage">
+          <img class="gallery-main" id="galleryMain" src="${photos[0]}" alt="Foto de ${esc(t.destination)}">
+          <button type="button" class="gallery-arrow prev" id="galleryPrev" aria-label="Foto anterior">‹</button>
+          <button type="button" class="gallery-arrow next" id="galleryNext" aria-label="Próxima foto">›</button>
+          <span class="gallery-count" id="galleryCount">1 / ${photos.length}</span>
+        </div>
       </div>`
     : photos.length === 1
       ? `<img class="trip-photo large" src="${photos[0]}" alt="Foto de ${esc(t.destination)}">`
@@ -1203,13 +1207,18 @@ async function renderTripDetail(tripId) {
     <p class="muted">Pagamento por Pix.</p>
     <button type="button" class="btn" id="reserveBtn">Reservar minha vaga</button>`;
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
-  // Portfólio: tocar numa miniatura troca a foto grande.
-  app.querySelectorAll("[data-photo]").forEach((thumb) => thumb.addEventListener("click", () => {
-    galleryIndex = Number(thumb.dataset.photo);
+  // Portfólio: setas trocam a foto grande.
+  function showPhoto(i) {
+    galleryIndex = (i + photos.length) % photos.length;
     const main = $("#galleryMain");
     if (main) main.src = photos[galleryIndex];
-    app.querySelectorAll("[data-photo]").forEach((x) => x.classList.toggle("active", x === thumb));
-  }));
+    const count = $("#galleryCount");
+    if (count) count.textContent = (galleryIndex + 1) + " / " + photos.length;
+  }
+  const prevBtn = $("#galleryPrev");
+  if (prevBtn) prevBtn.addEventListener("click", () => showPhoto(galleryIndex - 1));
+  const nextBtn = $("#galleryNext");
+  if (nextBtn) nextBtn.addEventListener("click", () => showPhoto(galleryIndex + 1));
   $("#reserveBtn").addEventListener("click", () => {
     if (!meAccount) { go({ name: "auth", mode: "login" }); return; }
     go({ name: "booking", tripId: t.id });
