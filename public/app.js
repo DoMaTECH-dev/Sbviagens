@@ -48,6 +48,52 @@ function token() {
 function money(cents) {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
+/* Pix real — QR Code / copia e cola (BR Code, padrão do Banco Central).
+   A chave Pix é a da dona (CPF). O QR é gerado no navegador do viajante
+   e o pagamento cai direto na conta dela; a reserva fica "Pendente" até
+   ela confirmar o recebimento no painel do admin. */
+const PIX_KEY = "10033888922"; // chave Pix da dona (CPF)
+const PIX_NAME = "SB TURISMO";
+const PIX_CITY = "SANTA CECILIA";
+function pixCrc16(str) {
+  let crc = 0xffff;
+  for (let i = 0; i < str.length; i++) {
+    crc ^= str.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+      crc &= 0xffff;
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+function pixEmv(id, val) {
+  val = String(val);
+  return id + String(val.length).padStart(2, "0") + val;
+}
+function pixPayload({ key, amountCents, name, city, txid }) {
+  const gui = pixEmv("00", "br.gov.bcb.pix") + pixEmv("01", key);
+  let p = "";
+  p += pixEmv("00", "01");
+  p += pixEmv("26", gui);
+  p += pixEmv("52", "0000");
+  p += pixEmv("53", "986");
+  if (amountCents > 0) p += pixEmv("54", (amountCents / 100).toFixed(2));
+  p += pixEmv("58", "BR");
+  p += pixEmv("59", String(name || "").slice(0, 25));
+  p += pixEmv("60", String(city || "").slice(0, 15));
+  if (txid) p += pixEmv("62", pixEmv("05", String(txid).replace(/[^A-Za-z0-9]/g, "").slice(0, 25)));
+  p += "6304" + pixCrc16(p + "6304");
+  return p;
+}
+function pixQrSvg(payload) {
+  try {
+    if (typeof qrcode !== "function") return "";
+    const qr = qrcode(0, "M");
+    qr.addData(payload);
+    qr.make();
+    return qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
+  } catch (e) { return ""; }
+}
 function fmtDate(iso) {
   if (!iso) return "—";
   const [y, m, d] = iso.split("-");
@@ -494,7 +540,7 @@ const Api = {
       await fbReady();
       const uid = fbUid();
       if (!uid) throw new Error("Faça login para reservar.");
-      if (!["pix", "cartao"].includes(paymentMethod)) throw new Error("Escolha Pix ou cartão.");
+      if (paymentMethod !== "pix") throw new Error("O pagamento é por Pix.");
       const t = traveler || {};
       const tName = String(t.name || "").trim();
       const tCpf = String(t.cpf || "").trim();
@@ -502,9 +548,9 @@ const Api = {
       const tEmail = String(t.email || "").trim().toLowerCase();
       const tBirth = String(t.birthDate || "");
       if (!tName || digits(tCpf).length < 11) throw new Error("Confira os dados do viajante (nome e CPF).");
-      // TODO: pagamento real — aqui o pagamento é simulado (modo de teste).
-      // Para cobrar de verdade, ligue o provedor de pagamento neste ponto
-      // e só crie a reserva como "pago" após a confirmação do provedor.
+      // Pagamento real por Pix: o QR / copia e cola é gerado na tela de
+      // confirmação (pixPayload) e cai direto na conta da dona; a reserva
+      // nasce "pendente" e só a dona marca "Pago" no painel ao receber.
       const tripRef = fbDb.collection("trips").doc(tripId);
       const bookingRef = fbDb.collection("bookings").doc();
       const code = bookingCode();
@@ -556,12 +602,12 @@ const Api = {
     seat = Number(seat);
     if (!seat || seat < 1 || seat > trip.totalSeats) throw new Error("Escolha um assento válido.");
     if (db.bookings.some((b) => b.tripId === tripId && b.seat === seat && !b.cancelled)) throw new Error("Esse assento já está ocupado.");
-    if (!["pix", "cartao"].includes(paymentMethod)) throw new Error("Escolha Pix ou cartão.");
+    if (paymentMethod !== "pix") throw new Error("O pagamento é por Pix.");
     const t = traveler || {};
     if (!t.name || digits(t.cpf || "").length < 11) throw new Error("Confira os dados do viajante (nome e CPF).");
-    // TODO: pagamento real — aqui o pagamento é simulado (modo de teste).
-    // Para cobrar de verdade, ligue o provedor de pagamento neste ponto
-    // e só crie a reserva como "pago" após a confirmação do provedor.
+    // Pagamento real por Pix: o QR / copia e cola é gerado na tela de
+    // confirmação (pixPayload) e cai direto na conta da dona; a reserva
+    // nasce "pendente" e só a dona marca "Pago" no painel ao receber.
     const account = db.accounts.find((a) => a.id === s.travelerId);
     if (account) {
       account.name = t.name; account.cpf = t.cpf; account.phone = t.phone || account.phone; account.birthDate = t.birthDate || account.birthDate;
@@ -962,7 +1008,7 @@ function tripCard(t) {
     <p class="muted">${esc(t.busClass)}</p>
     <div class="progress" role="progressbar" aria-valuenow="${t.progress}" aria-valuemin="0" aria-valuemax="100"><div style="width:${t.progress}%"></div></div>
     <p class="small">${t.confirmedPeople} de ${t.minPeople} pessoas confirmadas · ${t.groupStatus === "confirmada" ? "grupo fechado!" : "faltam " + t.peopleNeeded + " pessoas"} · ${t.seatsLeft} vagas restantes</p>
-    <p>${badge} <span class="price">${money(t.priceCents)}</span></p>
+    <p>${badge} ${t.priceCents > 0 ? `<span class="price">${money(t.priceCents)}</span>` : `<span class="price price-unset">Preço a definir</span>`}</p>
     <div class="trip-actions">
       <button type="button" class="btn small secondary">Ver a viagem</button>
       <button type="button" class="btn small orange" data-reserve="${t.id}">Reservar vaga</button>
@@ -1085,7 +1131,7 @@ async function renderHome(msg) {
       </svg>
     </div>
     <h1>Escolha sua próxima <span class="hl">aventura!</span></h1>
-    <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix ou cartão e acompanhe o grupo fechar.</p>
+    <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix e acompanhe o grupo fechar.</p>
     </div>
     ${alertHtml(msg, "ok")}
     ${trips.length === 0 ? `
@@ -1123,19 +1169,38 @@ async function renderTripDetail(tripId) {
       : `<div class="trip-banner large" role="img" aria-label="Foto de ${esc(t.destination)}"><span>${esc(t.destination)}</span></div>`;
   app.innerHTML = `
     <button type="button" class="btn back" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar para as viagens</button>
-    <h1>${esc(t.origin)} → ${esc(t.destination)}</h1>
+    <h1 class="trip-title"><span class="trip-origin">${esc(t.origin)}</span> <span class="trip-arrow" aria-hidden="true">→</span> <span class="trip-dest">${esc(t.destination)}</span></h1>
     ${galleryHtml}
-    <p class="muted">${fmtWeekdayDate(t.date)} · ${esc(t.departTime)}${t.arriveTime ? " → " + esc(t.arriveTime) + (t.arriveNextDay ? " (+1 dia)" : "") : ""} · Duração ${fmtDuration(t.durationMinutes)} · ${esc(t.busClass)} · ${t.totalSeats} assentos</p>
-    <p>${badge}</p>
-    <h2>Como vai ser a viagem</h2>
-    ${t.description ? `<p>${esc(t.description).replace(/\n/g, "<br>")}</p>` : `<p class="muted">A descrição de como vai ser a viagem ainda será adicionada.</p>`}
-    <h2>O que o ônibus oferece</h2>
-    ${t.amenities && t.amenities.length ? `<ul>${t.amenities.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : `<p class="muted">Ar-condicionado e poltronas reclináveis.</p>`}
-    <h2>Andamento do grupo</h2>
-    <div class="progress"><div style="width:${t.progress}%"></div></div>
-    <p>${t.confirmedPeople} de ${t.minPeople} pessoas confirmadas · ${t.groupStatus === "confirmada" ? "grupo fechado — a viagem vai acontecer!" : "faltam " + t.peopleNeeded + " pessoas para a viagem acontecer"} · ${t.seatsLeft} vagas restantes</p>
-    <p class="price">${money(t.priceCents)}</p>
-    <p class="muted">Pagamento em modo de teste (Pix ou cartão simulados).</p>
+    <div class="trip-grid">
+      <div class="trip-card">
+        <h2>Data e hora</h2>
+        <p><strong>${fmtWeekdayDate(t.date)}</strong></p>
+        <p>Saída às ${esc(t.departTime)}${t.arriveTime ? " · chega " + esc(t.arriveTime) + (t.arriveNextDay ? " (+1 dia)" : "") : ""}</p>
+      </div>
+      <div class="trip-card">
+        <h2>A viagem</h2>
+        <p>Duração ${fmtDuration(t.durationMinutes)}</p>
+        <p>${esc(t.busClass)} · ${t.totalSeats} assentos</p>
+      </div>
+      <div class="trip-card">
+        <h2>Grupo</h2>
+        <p>${badge}</p>
+        <div class="progress"><div style="width:${t.progress}%"></div></div>
+        <p>${t.confirmedPeople} de ${t.minPeople} confirmadas · ${t.seatsLeft} vagas restantes</p>
+      </div>
+    </div>
+    <div class="trip-grid trip-grid-2">
+      <div class="trip-card">
+        <h2>Como vai ser a viagem</h2>
+        ${t.description ? `<p>${esc(t.description).replace(/\n/g, "<br>")}</p>` : `<p class="muted">A descrição de como vai ser a viagem ainda será adicionada.</p>`}
+      </div>
+      <div class="trip-card">
+        <h2>O que o ônibus oferece</h2>
+        ${t.amenities && t.amenities.length ? `<ul>${t.amenities.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : `<p class="muted">Ar-condicionado e poltronas reclináveis.</p>`}
+      </div>
+    </div>
+    ${t.priceCents > 0 ? `<p class="price">${money(t.priceCents)}</p>` : `<p class="price price-unset">Preço a definir</p>`}
+    <p class="muted">Pagamento por Pix.</p>
     <button type="button" class="btn" id="reserveBtn">Reservar minha vaga</button>`;
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
   // Portfólio: tocar numa miniatura troca a foto grande.
@@ -1281,9 +1346,8 @@ async function renderBooking(tripId) {
   app.innerHTML = `
     <button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para a viagem</button>
     <h1>Reservar: ${esc(t.origin)} → ${esc(t.destination)}</h1>
-    <p class="muted">${fmtDate(t.date)} · ${esc(t.departTime)} · ${money(t.priceCents)}</p>
+    <p class="muted">${fmtDate(t.date)} · ${esc(t.departTime)} · ${t.priceCents > 0 ? money(t.priceCents) : "Preço a definir"}</p>
     ${t.description ? `<h2>Como vai ser a viagem</h2><p>${esc(t.description).replace(/\n/g, "<br>")}</p>` : ""}
-    <div class="test-mode">Pagamento em modo de teste — Pix ou cartão simulados, nenhum valor real é cobrado.</div>
     <div id="bookMsg"></div>
     <form id="bookForm">
       <h2>Escolha seu assento</h2>
@@ -1300,11 +1364,10 @@ async function renderBooking(tripId) {
       <input id="bPhone" required value="${esc(me.phone || "")}">
       <label for="bEmail">E-mail</label>
       <input id="bEmail" type="email" required value="${esc(me.email || "")}">
-      <h2>Pagamento (teste)</h2>
-      <label><input type="radio" name="pay" value="pix" checked style="width:auto"> Pix (teste)</label>
-      <label><input type="radio" name="pay" value="cartao" style="width:auto"> Cartão (teste)</label>
-      <p class="price">Total: ${money(t.priceCents)}</p>
-      <button type="submit" class="btn">Confirmar reserva e pagar (teste)</button>
+      <h2>Pagamento por Pix</h2>
+      <p>Pague com Pix — o pagamento cai direto na conta da SB Turismo. Sua reserva fica como pendente até a dona confirmar o recebimento.</p>
+      <p class="price">Total: ${t.priceCents > 0 ? money(t.priceCents) : "Preço a definir"}</p>
+      <button type="submit" class="btn">Confirmar reserva</button>
     </form>`;
   app.querySelector("[data-back]").addEventListener("click", () => go({ name: "trip", tripId: t.id }));
   app.querySelectorAll(".seat[data-seat]").forEach((b) => b.addEventListener("click", () => {
@@ -1317,25 +1380,63 @@ async function renderBooking(tripId) {
     e.preventDefault();
     const box = $("#bookMsg");
     if (!selectedSeat) { box.innerHTML = alertHtml("Escolha um assento no mapa do ônibus."); return; }
-    payMethod = (document.querySelector('input[name="pay"]:checked') || {}).value || "pix";
+    payMethod = "pix";
     try {
       const s = getSession();
       const r = await Api.createBooking({
         token: s.travelerToken, tripId: t.id, seat: selectedSeat, paymentMethod: payMethod,
         traveler: { name: $("#bName").value, cpf: $("#bCpf").value, email: $("#bEmail").value, phone: $("#bPhone").value, birthDate: $("#bBirth").value },
       });
+      const amountCents = r.booking.amountCents || 0;
+      let pixHtml = "";
+      if (amountCents > 0) {
+        const payload = pixPayload({ key: PIX_KEY, amountCents, name: PIX_NAME, city: PIX_CITY, txid: "SB" + r.booking.code });
+        const qrSvg = pixQrSvg(payload);
+        pixHtml = `
+        <div class="card pix-card">
+          <h2>Pague com Pix — ${money(amountCents)}</h2>
+          <p>Escaneie o QR Code com o app do seu banco, ou copie o código Pix abaixo e cole no app:</p>
+          ${qrSvg ? `<div class="pix-qr">${qrSvg}</div>` : ""}
+          <label for="pixCode">Código Pix (copia e cola)</label>
+          <textarea id="pixCode" readonly rows="3">${esc(payload)}</textarea>
+          <button type="button" class="btn" id="copyPix">Copiar código Pix</button>
+          <p class="muted">O pagamento cai direto na conta da SB Turismo. Depois de pagar, toque em "Já paguei" abaixo — a dona confirma o recebimento e sua reserva fica como paga.</p>
+          <button type="button" class="btn orange" id="paidPix">Já paguei</button>
+          <p id="paidMsg"></p>
+        </div>`;
+      } else {
+        pixHtml = `
+        <div class="card pix-card">
+          <h2>Preço a definir</h2>
+          <p>O valor desta viagem ainda será definido pela dona. Assim que ela confirmar o preço, você recebe o Pix para pagar. Sua vaga já está reservada.</p>
+        </div>`;
+      }
       app.innerHTML = `
         <h1>Reserva confirmada!</h1>
         <div class="card">
           <p><strong>Código da passagem:</strong> ${esc(r.booking.code)}</p>
           <p><strong>Viagem:</strong> ${esc(t.origin)} → ${esc(t.destination)} — ${fmtDate(t.date)} às ${esc(t.departTime)}</p>
           <p><strong>Assento:</strong> ${r.booking.seat}</p>
-          <p><strong>Pagamento:</strong> ${r.booking.paymentMethod === "pix" ? "Pix" : "Cartão"} (teste) — ${r.booking.paymentStatus === "pago" ? "Pago" : "Pendente"}</p>
-          <p><strong>Valor:</strong> ${money(r.booking.amountCents)}</p>
+          <p><strong>Pagamento:</strong> Pix — ${r.booking.paymentStatus === "pago" ? "Pago" : "Pendente"}</p>
+          <p><strong>Valor:</strong> ${amountCents > 0 ? money(amountCents) : "Preço a definir"}</p>
         </div>
+        ${pixHtml}
         <p class="muted">Acompanhe o grupo e sua reserva em “Minhas viagens”.</p>
         <button type="button" class="btn" id="goMine">Ver minhas viagens</button>
         <button type="button" class="btn back" id="goHome"><span class="back-arrow" aria-hidden="true">←</span> Voltar para as viagens</button>`;
+      const copyBtn = $("#copyPix");
+      if (copyBtn) copyBtn.addEventListener("click", async () => {
+        const ta = $("#pixCode");
+        try { await navigator.clipboard.writeText(ta.value); copyBtn.textContent = "Código copiado!"; }
+        catch (e) { ta.select(); document.execCommand("copy"); copyBtn.textContent = "Código copiado!"; }
+        setTimeout(() => { copyBtn.textContent = "Copiar código Pix"; }, 2500);
+      });
+      const paidBtn = $("#paidPix");
+      if (paidBtn) paidBtn.addEventListener("click", () => {
+        const m = $("#paidMsg");
+        if (m) m.innerHTML = `<span class="badge confirmada">Pagamento Pix registrado</span> Obrigado! A dona vai confirmar o recebimento do Pix.`;
+        paidBtn.disabled = true;
+      });
       $("#goMine").addEventListener("click", () => go({ name: "mine" }));
       $("#goHome").addEventListener("click", () => go({ name: "home" }));
     } catch (err) { box.innerHTML = alertHtml(err.message); }
@@ -1355,7 +1456,7 @@ async function renderMyTrips() {
     ${all.length === 0 ? `<div class="card"><p>Você ainda não tem reservas. Escolha uma viagem na página inicial.</p></div>` : all.map((b) => `
       <article class="card">
         <div class="route">${esc(b.trip ? b.trip.destination : "")} — ${b.trip ? fmtDate(b.trip.date) : ""}</div>
-        <p>Código da passagem: <strong>${esc(b.code)}</strong> · Assento ${b.seat} · ${b.paymentMethod === "pix" ? "Pix" : "Cartão"} (teste)</p>
+        <p>Código da passagem: <strong>${esc(b.code)}</strong> · Assento ${b.seat} · ${b.paymentMethod === "pix" ? "Pix" : "Cartão"}</p>
         <p><span class="badge ${b.paymentStatus}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span>
         ${b.cancelled ? `<span class="badge cancelada">Cancelada</span>` : ""}</p>
         ${b.trip ? `<div class="progress"><div style="width:${b.trip.progress}%"></div></div>
