@@ -1203,8 +1203,6 @@ async function renderTripDetail(tripId) {
         ${t.amenities && t.amenities.length ? `<ul>${t.amenities.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : `<p class="muted">Ar-condicionado e poltronas reclináveis.</p>`}
       </div>
     </div>
-    ${t.priceCents > 0 ? `<p class="price">${money(t.priceCents)}</p>` : `<p class="price price-unset">Preço a definir</p>`}
-    <p class="muted">Pagamento por Pix.</p>
     <button type="button" class="btn" id="reserveBtn">Reservar minha vaga</button>`;
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
   // Portfólio: setas trocam a foto grande.
