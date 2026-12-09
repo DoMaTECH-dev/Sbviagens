@@ -122,7 +122,7 @@ p { color: #33475b; }
    sobre o mosaico não pode vazar para dentro dos botões (o text-shadow é
    herdado). Vale para todos os botões do site do cliente. */
 #app button, button.btn, button.seat,
-.nav-link, .linklike, .gallery-thumb {
+.nav-link, .linklike {
   text-shadow: none !important;
 }
 .btn { display: inline-block; background: #0a2e37; color: #fff; border: none; border-radius: 999px; padding: 12px 20px; font-weight: 800; text-decoration: none; margin: 8px 8px 0 0; text-shadow: none; box-shadow: 0 2px 6px rgba(10, 46, 55, 0.25); transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease; }
@@ -176,8 +176,29 @@ p { color: #33475b; }
 .badge.unique { background: #eef4f6; color: var(--accent); }
 .route { font-size: 19px; font-weight: 800; margin: 10px 0 4px; }
 .price { font-size: 20px; font-weight: 800; color: var(--accent); display: inline-block; background: rgba(255, 255, 255, 0.93); border-radius: 999px; padding: 6px 16px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
+.price.price-unset { color: var(--muted); font-size: 16px; font-weight: 700; }
 .progress { height: 10px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; margin: 8px 0; }
 .progress > div { height: 100%; background: var(--accent-2); }
+/* Detalhe da viagem: as três seções (como vai ser, o que o ônibus oferece
+   e andamento do grupo) juntas num só cartão branco, separadas pelos títulos. */
+.trip-title { font-size: 30px; line-height: 1.25; display: inline-block; background: rgba(255, 255, 255, 0.94); border-radius: 14px; padding: 10px 16px; box-shadow: 0 4px 18px rgba(15, 61, 74, 0.25); text-shadow: none; }
+.trip-title .trip-origin { color: var(--accent); font-size: 22px; font-weight: 800; }
+.trip-title .trip-arrow { color: var(--accent-2); }
+.trip-title .trip-dest { color: var(--accent); }
+.pix-card { text-align: center; }
+.pix-card h2 { text-align: left; }
+.pix-card p { text-align: left; }
+.pix-qr { display: flex; justify-content: center; margin: 12px 0; }
+.pix-qr svg { width: min(220px, 70vw); height: auto; background: #fff; border-radius: 12px; padding: 8px; box-shadow: var(--shadow); }
+.pix-card textarea { width: 100%; font-size: 12px; word-break: break-all; resize: none; }
+.pix-card .btn { margin-top: 8px; }
+.trip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+.trip-grid-2 { grid-template-columns: repeat(2, 1fr); }
+.trip-card { background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.trip-card h2 { margin: 0 0 10px; border-left: 4px solid var(--accent-2); padding-left: 10px; font-size: 16px; }
+.trip-card p, .trip-card ul { margin: 6px 0; }
+.trip-card .progress { margin: 10px 0; }
+@media (max-width: 640px) { .trip-grid, .trip-grid-2 { grid-template-columns: 1fr; } }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 .badge.formando { background: var(--amber-bg); color: var(--amber); }
 .badge.confirmada { background: var(--green-bg); color: var(--green); }
@@ -231,15 +252,16 @@ p { color: #33475b; }
 .photo-preview { max-width: 100%; border-radius: 12px; margin-top: 8px; }
 /* Portfólio de fotos da viagem (tela da viagem): foto grande + miniaturas. */
 .gallery { margin: 8px 0 4px; }
-.gallery-main { width: 100%; height: 340px; object-fit: cover; border-radius: 12px; background: var(--surface-muted); }
-.gallery-thumbs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-.gallery-thumb { border: 2px solid transparent; border-radius: 10px; padding: 0; background: none; overflow: hidden; width: 96px; height: 68px; }
-.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.gallery-thumb.active { border-color: var(--accent-2); }
+.gallery-stage { position: relative; }
+.gallery-main { width: 100%; height: 340px; object-fit: cover; border-radius: 12px; background: var(--surface-muted); display: block; }
+.gallery-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.92); color: var(--accent); font-size: 28px; line-height: 1; font-weight: 800; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; padding: 0 0 2px; text-shadow: none; margin: 0; }
+.gallery-arrow.prev { left: 12px; }
+.gallery-arrow.next { right: 12px; }
+.gallery-arrow:active { transform: translateY(-50%) scale(0.94); }
+.gallery-count { position: absolute; right: 12px; bottom: 12px; background: rgba(10, 46, 55, 0.85); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px; }
 @media (max-width: 560px) {
   .trip-photo, .trip-banner { height: 220px; }
   .trip-photo.large, .trip-banner.large, .gallery-main { height: 260px; }
-  .gallery-thumb { width: 76px; height: 56px; }
 }
 /* Formulário de reserva (tela de reserva/pagamento): painel branco sobre o
    mosaico, para rótulos, legendas e preço ficarem legíveis. */
