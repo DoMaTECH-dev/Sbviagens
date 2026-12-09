@@ -181,7 +181,7 @@ p { color: #33475b; }
 .progress > div { height: 100%; background: var(--accent-2); }
 /* Detalhe da viagem: as três seções (como vai ser, o que o ônibus oferece
    e andamento do grupo) juntas num só cartão branco, separadas pelos títulos. */
-.trip-title { font-size: 30px; line-height: 1.25; display: inline-block; background: rgba(255, 255, 255, 0.94); border-radius: 14px; padding: 10px 16px; box-shadow: 0 4px 18px rgba(15, 61, 74, 0.25); text-shadow: none; }
+.trip-title { font-size: 30px; line-height: 1.25; display: block; background: rgba(255, 255, 255, 0.94); border-radius: 14px; padding: 10px 16px; box-shadow: 0 4px 18px rgba(15, 61, 74, 0.25); text-shadow: none; }
 .trip-title .trip-origin { color: var(--accent); font-size: 22px; font-weight: 800; }
 .trip-title .trip-arrow { color: var(--accent-2); }
 .trip-title .trip-dest { color: var(--accent); }
