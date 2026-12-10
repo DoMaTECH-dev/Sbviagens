@@ -280,6 +280,7 @@ td, th { overflow-wrap: anywhere; }
   /* Títulos de todas as telas sobre o mosaico: painel branco sólido atrás,
      nada de texto solto com halo sobre as fotos. */
   #app h1 { background: #ffffff; color: var(--accent); border-radius: 12px; padding: 12px 16px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
+  #app .home-intro h1 { background: none; border-radius: 0; padding: 0; box-shadow: none; }
   #app h1 .hl { color: var(--accent-2); }
   #app h2 { overflow-wrap: break-word; }
   .trip-date-time { font-size: 22px; }
