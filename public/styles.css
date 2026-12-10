@@ -362,26 +362,35 @@ td, th { overflow-wrap: anywhere; }
 @media (max-width: 560px) { .live-map { height: 280px; } }
 
 /* Novo ônibus SB Turismo (tela de login) */
-.cartoon-bus .chassis{animation:ride .6s ease-in-out infinite alternate}
+.cartoon-bus .chassis{transform-origin:300px 170px;animation:ride .6s ease-in-out infinite alternate}
 @keyframes ride{from{transform:translateY(0) rotate(0)}to{transform:translateY(-1.4px) rotate(-.12deg)}}
-.cartoon-bus .chassis{transform-origin:300px 170px}
 .cartoon-bus .sway{animation:sway 2.6s ease-in-out infinite alternate}
 @keyframes sway{from{transform:translateX(-.8px)}to{transform:translateX(.8px)}}
 .cartoon-bus .wheel{transform-box:fill-box;transform-origin:center;animation:spin .55s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .cartoon-bus .body{animation:breathe var(--t,2s) ease-in-out infinite alternate;animation-delay:var(--d,0s)}
-@keyframes breathe{from{transform:translateY(0)}to{transform:translateY(-1.5px)}}
-.cartoon-bus .head{transform-box:fill-box;transform-origin:50% 100%;animation:look var(--lt,4s) ease-in-out infinite;animation-delay:var(--d,0s)}
-@keyframes look{0%,100%{transform:rotate(-4deg)}25%{transform:rotate(7deg) translateX(1px)}55%{transform:rotate(-1deg)}80%{transform:rotate(5deg)}}
+@keyframes breathe{from{transform:translateY(0)}to{transform:translateY(-1.4px)}}
+.cartoon-bus .head{transform-box:fill-box;transform-origin:50% 100%;animation:var(--lk,look) var(--lt,4s) ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes look{0%,100%{transform:rotate(-3deg)}25%{transform:rotate(6deg) translateX(1px)}55%{transform:rotate(-1deg)}80%{transform:rotate(4deg)}}
+.cartoon-bus .headp{transform-box:fill-box;transform-origin:50% 100%;animation:lookf var(--lt,4s) ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes lookf{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.6deg)}}
 .cartoon-bus .arm{transform-box:fill-box;transform-origin:50% 100%;animation:wave .45s ease-in-out infinite alternate;animation-delay:var(--d,0s)}
 @keyframes wave{from{transform:rotate(-14deg)}to{transform:rotate(20deg)}}
-.cartoon-bus .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite;animation-delay:var(--d,0s)}
+.cartoon-bus .fore{transform-box:fill-box;transform-origin:50% 100%;animation:fore .55s ease-in-out infinite alternate;animation-delay:var(--d,0s)}
+@keyframes fore{from{transform:rotate(-20deg)}to{transform:rotate(22deg)}}
+.cartoon-bus .hand{transform-box:fill-box;transform-origin:50% 100%;animation:hand .55s ease-in-out infinite alternate;animation-delay:calc(var(--d,0s) + .1s)}
+@keyframes hand{from{transform:rotate(9deg)}to{transform:rotate(-11deg)}}
+.cartoon-bus .fing{transform-box:fill-box;transform-origin:50% 100%;animation:fing .3s ease-in-out infinite alternate}
+@keyframes fing{from{transform:rotate(-6deg)}to{transform:rotate(7deg)}}
+.cartoon-bus .lid{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite;animation-delay:var(--d,0s)}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.cartoon-bus .pupil{transform:translateX(var(--px,0px));animation:var(--gz,gaze) 5s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes gaze{0%,100%{transform:translateX(-.5px)}40%{transform:translateX(.7px)}70%{transform:translate(-.2px,.3px)}}
 .cartoon-bus .shine{animation:shine 6s ease-in-out infinite}
 @keyframes shine{0%,100%{transform:translateX(-8px);opacity:.5}50%{transform:translateX(12px);opacity:.85}}
 .cartoon-bus .puff{transform-box:fill-box;transform-origin:center;opacity:0;animation:puff 2.4s ease-out infinite;animation-delay:var(--d,0s)}
 @keyframes puff{0%{opacity:.45;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(-40px,-16px) scale(1.8)}}
 .cartoon-bus .beam{animation:beam 2s ease-in-out infinite alternate}
-@keyframes beam{from{opacity:.35}to{opacity:.6}}
+@keyframes beam{from{opacity:.3}to{opacity:.55}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (prefers-reduced-motion: reduce) { .cartoon-bus .chassis, .cartoon-bus .sway, .cartoon-bus .wheel, .cartoon-bus .body, .cartoon-bus .head, .cartoon-bus .arm, .cartoon-bus .eye, .cartoon-bus .shine, .cartoon-bus .puff, .cartoon-bus .beam { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .cartoon-bus .chassis, .cartoon-bus .sway, .cartoon-bus .wheel, .cartoon-bus .body, .cartoon-bus .head, .cartoon-bus .headp, .cartoon-bus .arm, .cartoon-bus .fore, .cartoon-bus .hand, .cartoon-bus .fing, .cartoon-bus .lid, .cartoon-bus .pupil, .cartoon-bus .shine, .cartoon-bus .puff, .cartoon-bus .beam { animation: none !important; } }
