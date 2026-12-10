@@ -1137,7 +1137,7 @@ async function renderHome(msg) {
     ${trips.length === 0 ? `
       <div class="card"><h2>Nenhuma viagem cadastrada ainda</h2>
       <p>Nenhuma viagem disponível no momento. Volte em breve para ver as próximas viagens.</p></div>`
-      : `<h2 class="section-title">Próximas viagens — ${trips.length} ${trips.length === 1 ? "viagem" : "viagens"}</h2>
+      : `<h2 class="section-title">Próximas viagens</h2>
       <div class="trip-list">${trips.map(tripCard).join("")}</div>`}
     `;
   app.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", () => go({ name: "trip", tripId: el.dataset.trip })));
