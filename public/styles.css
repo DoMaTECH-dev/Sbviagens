@@ -389,7 +389,7 @@ td, th { overflow-wrap: anywhere; }
 .cartoon-bus .shine{animation:shine 6s ease-in-out infinite}
 @keyframes shine{0%,100%{transform:translateX(-8px);opacity:.5}50%{transform:translateX(12px);opacity:.85}}
 .cartoon-bus .puff{transform-box:fill-box;transform-origin:center;opacity:0;animation:puff 2.4s ease-out infinite;animation-delay:var(--d,0s)}
-@keyframes puff{0%{opacity:.45;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(-40px,-16px) scale(1.8)}}
+@keyframes puff{0%{opacity:.55;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(-48px,-20px) scale(2.4)}}
 .cartoon-bus .beam{animation:beam 2s ease-in-out infinite alternate}
 @keyframes beam{from{opacity:.3}to{opacity:.55}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
