@@ -1429,8 +1429,10 @@ async function renderBooking(tripId) {
         </div>
         ${pixHtml}
         <p class="muted">Acompanhe o grupo e sua reserva em “Minhas viagens”.</p>
-        <button type="button" class="btn" id="goMine">Ver minhas viagens</button>
-        <button type="button" class="btn back" id="goHome"><span class="back-arrow" aria-hidden="true">←</span> Voltar para as viagens</button>`;
+        <div class="confirm-actions">
+          <button type="button" class="btn" id="goMine">Ver minhas viagens</button>
+          <button type="button" class="btn back" id="goHome"><span class="back-arrow" aria-hidden="true">←</span> Voltar para as viagens</button>
+        </div>`;
       const copyBtn = $("#copyPix");
       if (copyBtn) copyBtn.addEventListener("click", async () => {
         const ta = $("#pixCode");
