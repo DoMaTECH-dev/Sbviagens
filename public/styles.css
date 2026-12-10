@@ -192,6 +192,8 @@ p { color: #33475b; }
 .pix-qr svg { width: min(220px, 70vw); height: auto; background: #fff; border-radius: 12px; padding: 8px; box-shadow: var(--shadow); }
 .pix-card textarea { width: 100%; font-size: 12px; word-break: break-all; resize: none; }
 .pix-card .btn { margin-top: 8px; }
+.confirm-actions { display: flex; gap: 10px; margin-top: 8px; }
+.confirm-actions .btn { flex: 1 1 0; margin: 0; text-align: center; }
 .trip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
 .trip-grid-2 { grid-template-columns: repeat(2, 1fr); }
 .trip-card { background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
