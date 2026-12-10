@@ -1495,7 +1495,7 @@ function renderAuth(mode, msg) {
         <g stroke="#6d7a83" stroke-width="2.6"><line x1="-16" y1="0" x2="16" y2="0"/><line x1="0" y1="-16" x2="0" y2="16"/><line x1="-11" y1="-11" x2="11" y2="11"/><line x1="-11" y1="11" x2="11" y2="-11"/></g>
         <circle r="7" fill="#303940"/><g fill="#cfd8de"><circle cx="0" cy="-4.8" r="1.1"/><circle cx="4.2" cy="-2.4" r="1.1"/><circle cx="4.2" cy="2.4" r="1.1"/><circle cx="0" cy="4.8" r="1.1"/><circle cx="-4.2" cy="2.4" r="1.1"/><circle cx="-4.2" cy="-2.4" r="1.1"/></g></g></g>
       </g>
-      <g fill="#c4bba9"><circle class="puff" cx="108" cy="188" r="5" style="--d:.2s"/><circle class="puff" cx="108" cy="188" r="4" style="--d:1.1s"/><circle class="puff" cx="496" cy="188" r="5" style="--d:.6s"/></g>
+      <g fill="#c4bba9"><circle class="puff" cx="108" cy="188" r="8" style="--d:.2s"/><circle class="puff" cx="108" cy="188" r="6" style="--d:1.1s"/><circle class="puff" cx="496" cy="188" r="8" style="--d:.6s"/></g>
       </svg>
     </div>
     <form id="authForm" class="card auth-anim">
