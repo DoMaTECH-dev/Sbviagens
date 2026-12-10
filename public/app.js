@@ -1243,54 +1243,170 @@ function renderAuth(mode, msg) {
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
     <div class="cartoon-bus" aria-hidden="true">
-      <svg viewBox="-30 -5 370 150" role="img" aria-label="Ônibus da SB Turismo">
-        <rect x="6" y="102" width="16" height="9" rx="4" fill="#3a3a3a"/>
-        <g class="smoke" aria-hidden="true">
-          <circle class="puff p1" cx="12" cy="106" r="13" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
-          <circle class="puff p2" cx="10" cy="108" r="15" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
-          <circle class="puff p3" cx="14" cy="105" r="12" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
-          <circle class="puff p4" cx="11" cy="107" r="14" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
-          <circle class="puff p5" cx="13" cy="107" r="11" fill="#ffffff" stroke="#dfe9ec" stroke-width="1.5"/>
+      <svg viewBox="0 0 620 232" role="img" aria-label="Ônibus de turismo SB Turismo com passageiros em movimento">
+      <defs>
+        <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ff9a52"/><stop offset=".25" stop-color="#f06a12"/><stop offset=".7" stop-color="#d9540a"/><stop offset="1" stop-color="#a63e07"/>
+        </linearGradient>
+        <linearGradient id="roofG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2a8"/><stop offset="1" stop-color="#ff9a52" stop-opacity="0"/></linearGradient>
+        <linearGradient id="tint" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8fd0f0" stop-opacity=".42"/><stop offset=".6" stop-color="#1c3b52" stop-opacity=".22"/><stop offset="1" stop-color="#0a1a26" stop-opacity=".4"/>
+        </linearGradient>
+        <linearGradient id="cabin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d5566"/><stop offset="1" stop-color="#16232d"/></linearGradient>
+        <linearGradient id="ws" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9dcf5"/><stop offset=".5" stop-color="#4f87a8"/><stop offset="1" stop-color="#1d3a4e"/></linearGradient>
+        <radialGradient id="tire"><stop offset=".7" stop-color="#232d33"/><stop offset="1" stop-color="#05080a"/></radialGradient>
+        <radialGradient id="alloy"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#b9c4cb"/><stop offset="1" stop-color="#6d7a83"/></radialGradient>
+        <linearGradient id="skinS" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+        <clipPath id="w1"><rect x="44" y="74" width="88" height="58" rx="8"/></clipPath>
+        <clipPath id="w2"><rect x="140" y="74" width="88" height="58" rx="8"/></clipPath>
+        <clipPath id="w3"><rect x="236" y="74" width="88" height="58" rx="8"/></clipPath>
+        <clipPath id="w4"><rect x="332" y="74" width="88" height="58" rx="8"/></clipPath>
+        <clipPath id="ws-clip"><path d="M480 60 H532 Q552 64 560 88 L568 126 H480 Z"/></clipPath>
+        <clipPath id="archclip"><rect x="0" y="0" width="620" height="170"/></clipPath>
+        <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".12" stop-color="#fff" stop-opacity=".0"/><stop offset=".45" stop-color="#fff" stop-opacity=".16"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/>
+        </linearGradient>
+        <linearGradient id="ao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
+        <linearGradient id="curt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5c1f2c"/><stop offset=".5" stop-color="#8f3345"/><stop offset="1" stop-color="#5c1f2c"/></linearGradient>
+      
+        <g id="p">
+          <g class="body">
+            <path d="M-20 0 C-20 -14 -11 -20 0 -20 C11 -20 20 -14 20 0Z" style="fill:var(--shirt)"/>
+            <path d="M-20 0 C-20 -14 -11 -20 0 -20 C11 -20 20 -14 20 0Z" fill="url(#skinS)"/>
+            <rect x="-4" y="-26" width="8" height="8" rx="2" style="fill:var(--skin)"/>
+            <rect x="-4" y="-26" width="8" height="4" rx="2" fill="#000" opacity=".16"/>
+            <path d="M-6 -19 L0 -12 L6 -19Z" style="fill:var(--skin)"/>
+            <g class="head">
+              <ellipse cx="0" cy="-37" rx="9.5" ry="11" style="fill:var(--skin)"/>
+              <ellipse cx="0" cy="-37" rx="9.5" ry="11" fill="url(#skinS)"/>
+              <ellipse cx="-9.3" cy="-36" rx="1.8" ry="3" style="fill:var(--skin)"/>
+              <path d="M-10.5 -38 C-12 -54 12 -54 10.5 -38 C7 -45 -5 -45 -10.5 -38Z" style="fill:var(--hair)"/>
+              <path d="M-6 -48.5 Q0 -52 6 -48.5" stroke="#fff" stroke-opacity=".28" fill="none" stroke-width="1.4" stroke-linecap="round"/>
+              <ellipse class="eye" cx="-3.6" cy="-36" rx="1.1" ry="1.5" fill="#1b100a"/>
+              <ellipse class="eye" cx="3.6" cy="-36" rx="1.1" ry="1.5" fill="#1b100a"/>
+              <path d="M-6 -39.6 q2.4 -1.6 4.8 0 M1.2 -39.6 q2.4 -1.6 4.8 0" stroke="#2a1a10" stroke-opacity=".7" stroke-width=".9" fill="none" stroke-linecap="round"/>
+              <path d="M.4 -36 q1.8 3.2 -.4 4.4" stroke="#000" stroke-opacity=".25" fill="none" stroke-width=".9" stroke-linecap="round"/>
+              <path d="M-2.5 -31 Q0 -29.5 2.5 -31" stroke="#6b2d20" stroke-width="1" fill="none" stroke-linecap="round"/>
+            </g>
+          </g>
         </g>
-
-        <rect x="12" y="22" width="316" height="86" rx="20" fill="#e8590c" stroke="#c94a08" stroke-width="3"/>
-        <rect x="30" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
-        <rect x="108" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
-        <rect x="186" y="36" width="62" height="32" rx="9" fill="#cfeefb"/>
-        <rect x="264" y="36" width="44" height="32" rx="9" fill="#cfeefb"/>
-        <g class="passenger">
-          <circle cx="61" cy="56" r="11" fill="#ffcf9e"/>
-          <path d="M50 56 a11 11 0 0 1 22 0 z" fill="#5b3a1e"/>
-          <circle cx="57" cy="57" r="1.3" fill="#222"/><circle cx="65" cy="57" r="1.3" fill="#222"/>
-          <path d="M57 61 q4 3 8 0" stroke="#7a3b12" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <g class="wave"><circle cx="84" cy="50" r="4.5" fill="#ffcf9e"/><path d="M80 45 l0 -6 M83 44 l0 -7 M86 45 l0 -6" stroke="#ffcf9e" stroke-width="2" stroke-linecap="round"/></g>
+        <g id="pw">
+          <use href="#p"/>
+          <g class="body"><g class="arm">
+            <rect x="15" y="-40" width="6.5" height="30" rx="3" style="fill:var(--skin)"/>
+            <rect x="14.5" y="-14" width="7.5" height="16" rx="3" style="fill:var(--shirt)"/>
+            <circle cx="18.2" cy="-43" r="4.4" style="fill:var(--skin)"/>
+          </g></g>
         </g>
-        <g class="passenger p2">
-          <circle cx="139" cy="56" r="11" fill="#f2b98a"/>
-          <path d="M128 56 a11 11 0 0 1 22 0 z" fill="#2b2b2b"/>
-          <circle cx="135" cy="57" r="1.3" fill="#222"/><circle cx="143" cy="57" r="1.3" fill="#222"/>
-          <path d="M135 61 q4 3 8 0" stroke="#7a3b12" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <g class="wave"><circle cx="162" cy="50" r="4.5" fill="#f2b98a"/><path d="M158 45 l0 -6 M161 44 l0 -7 M164 45 l0 -6" stroke="#f2b98a" stroke-width="2" stroke-linecap="round"/></g>
+        <g id="seat">
+          <rect x="-16" y="-14" width="32" height="30" rx="9" fill="#25405a"/>
+          <rect x="-16" y="-14" width="32" height="8" rx="4" fill="#3b5d7c"/>
         </g>
-        <g class="passenger p3">
-          <circle cx="217" cy="56" r="11" fill="#ffcf9e"/>
-          <path d="M206 56 a11 11 0 0 1 22 0 z" fill="#8a5a2b"/>
-          <circle cx="213" cy="57" r="1.3" fill="#222"/><circle cx="221" cy="57" r="1.3" fill="#222"/>
-          <path d="M213 61 q4 3 8 0" stroke="#7a3b12" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <g class="wave"><circle cx="240" cy="50" r="4.5" fill="#ffcf9e"/><path d="M236 45 l0 -6 M239 44 l0 -7 M242 45 l0 -6" stroke="#ffcf9e" stroke-width="2" stroke-linecap="round"/></g>
+        <g id="shine"><g class="shine" fill="#fff">
+          <path d="M18 0 L38 0 L14 58 L-6 58Z" opacity=".35"/><path d="M48 0 L56 0 L32 58 L24 58Z" opacity=".25"/>
+        </g></g>
+        <g id="win">
+          <rect width="88" height="58" fill="url(#cabin)"/>
+          <rect y="0" width="88" height="6" fill="#0d1a22"/>
+          <rect x="8" y="2" width="72" height="1.6" rx=".8" fill="#fff8d6" opacity=".6"/>
+          <g fill="#1a2c3a"><rect x="12" y="34" width="14" height="24" rx="6"/><rect x="62" y="34" width="14" height="24" rx="6"/></g>
+          <path d="M0 6 H15 Q19 32 13 58 H0Z" fill="url(#curt)" opacity=".9"/>
+          <path d="M88 6 H78 Q75 30 80 58 H88Z" fill="url(#curt)" opacity=".9"/>
         </g>
-        <g class="passenger p4">
-          <circle cx="286" cy="56" r="10" fill="#f2b98a"/>
-          <path d="M276 56 a10 10 0 0 1 20 0 z" fill="#0f3d4a"/>
-          <circle cx="282" cy="57" r="1.2" fill="#222"/><circle cx="290" cy="57" r="1.2" fill="#222"/>
-          <path d="M282 61 q4 3 8 0" stroke="#7a3b12" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-          <g class="wave"><circle cx="303" cy="50" r="4" fill="#f2b98a"/><path d="M300 45 l0 -5 M302 44 l0 -6 M305 45 l0 -5" stroke="#f2b98a" stroke-width="2" stroke-linecap="round"/></g>
+      </defs>
+      
+      <!-- sombra no chão -->
+      <ellipse cx="310" cy="203" rx="285" ry="7" fill="#000" opacity=".4"/>
+      
+      <!-- fumaça -->
+      <g fill="#d8dde0">
+        <circle class="puff" cx="22" cy="190" r="6" style="--d:0s"/><circle class="puff" cx="22" cy="190" r="5" style="--d:.8s"/><circle class="puff" cx="22" cy="190" r="7" style="--d:1.6s"/>
+      </g>
+      
+      <g class="sway"><g class="chassis">
+        <!-- carroceria -->
+        <path d="M34 170 L34 70 Q34 46 62 46 H520 Q560 46 574 86 L588 130 Q592 152 578 170 Z" fill="url(#bodyG)" stroke="#8a3406" stroke-width="2"/>
+        <path d="M62 47 H520 Q556 47 570 84 L574 96 Q320 66 36 76 L36 70 Q36 47 62 47Z" fill="url(#roofG)" opacity=".7"/>
+        <path d="M34 170 L34 70 Q34 46 62 46 H520 Q560 46 574 86 L588 130 Q592 152 578 170 Z" fill="url(#sheen)"/>
+        <rect x="34" y="150" width="550" height="20" fill="url(#ao)"/>
+        <path d="M40 112 H428 M486 112 H572" stroke="#fff" stroke-opacity=".22" stroke-width="1.2"/>
+        <g stroke="#7a2c05" stroke-opacity=".7" stroke-width="1.2"><path d="M150 157 V169 M260 157 V169 M370 157 V169"/></g>
+        <g fill="#c9d2d8" stroke="#6e7a82" stroke-width=".6"><rect x="100" y="161" width="9" height="2.6" rx="1.2"/><rect x="204" y="161" width="9" height="2.6" rx="1.2"/><rect x="314" y="161" width="9" height="2.6" rx="1.2"/></g>
+        <circle cx="400" cy="149" r="4.2" fill="#fff"/><text x="400" y="151.3" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-weight="900" font-size="5.2" fill="#e8590c">SB</text>
+        <!-- ar-condicionado teto -->
+        <rect x="190" y="38" width="170" height="11" rx="5" fill="#e9eef1" stroke="#9aa6ad"/>
+        <rect x="200" y="41" width="150" height="2" fill="#b8c3c9"/>
+        <!-- faixa lateral -->
+        <path d="M34 142 H586 L588 156 H34Z" fill="#0b3a45"/>
+        <rect x="34" y="140" width="552" height="2.5" fill="#fff" opacity=".85"/>
+        <text x="300" y="153.5" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-weight="800" font-size="11.5" letter-spacing="2.5" fill="#fff">SB TURISMO</text>
+      
+        <!-- janelas -->
+        <rect x="38" y="68" width="388" height="70" rx="10" fill="#101a21"/>
+        <g clip-path="url(#w1)"><g transform="translate(44 74)"><use href="#win"/></g>
+          <g transform="translate(68 130)" style="--skin:#e9b48b;--shirt:#4f8bd6;--hair:#3b2314;--d:0s;--t:1.9s;--lt:4.2s"><use href="#pw"/></g><use href="#seat" transform="translate(68 132)"/>
+          <g transform="translate(110 130)" style="--skin:#b9784f;--shirt:#c0392b;--hair:#1a0f08;--d:.5s;--t:2.2s;--lt:3.6s"><use href="#p"/></g><use href="#seat" transform="translate(110 132)"/>
+          <rect x="44" y="74" width="88" height="58" fill="url(#tint)"/><use href="#shine" transform="translate(44 74)"/></g>
+        <g clip-path="url(#w2)"><g transform="translate(140 74)"><use href="#win"/></g>
+          <g transform="translate(192 130)" style="--skin:#f1c6a0;--shirt:#e0b000;--hair:#7a4a22;--d:.9s;--t:2s;--lt:3.9s"><use href="#p"/></g><use href="#seat" transform="translate(192 132)"/>
+          <rect x="140" y="74" width="88" height="58" fill="url(#tint)"/><use href="#shine" transform="translate(140 74)"/></g>
+        <g clip-path="url(#w3)"><g transform="translate(236 74)"><use href="#win"/></g>
+          <g transform="translate(260 130)" style="--skin:#8d5a3b;--shirt:#2f9e44;--hair:#0e0805;--d:.3s;--t:1.8s;--lt:4.6s"><use href="#p"/></g><use href="#seat" transform="translate(260 132)"/>
+          <g transform="translate(302 130)" style="--skin:#e6ad84;--shirt:#8e44ad;--hair:#5a3820;--d:.7s;--t:2.1s;--lt:3.3s"><use href="#pw"/></g><use href="#seat" transform="translate(302 132)"/>
+          <rect x="236" y="74" width="88" height="58" fill="url(#tint)"/><use href="#shine" transform="translate(236 74)"/></g>
+        <g clip-path="url(#w4)"><g transform="translate(332 74)"><use href="#win"/></g>
+          <g transform="translate(376 130)" style="--skin:#d39a72;--shirt:#e67e22;--hair:#2a1a10;--d:.2s;--t:2s;--lt:3.8s"><use href="#p"/></g><use href="#seat" transform="translate(376 132)"/>
+          <rect x="332" y="74" width="88" height="58" fill="url(#tint)"/><use href="#shine" transform="translate(332 74)"/></g>
+        <!-- colunas e moldura cromada -->
+        <g fill="#d9540a" stroke="#8a3406" stroke-width="1"><rect x="132" y="68" width="8" height="70"/><rect x="228" y="68" width="8" height="70"/><rect x="324" y="68" width="8" height="70"/></g>
+        <rect x="38" y="68" width="388" height="70" rx="10" fill="none" stroke="#c9d2d8" stroke-width="2.2"/>
+      
+        <!-- porta -->
+        <rect x="430" y="66" width="44" height="90" rx="5" fill="#e0600e" stroke="#8a3406" stroke-width="1.5"/>
+        <rect x="436" y="73" width="32" height="64" rx="4" fill="#0f1b23"/>
+        <rect x="436" y="73" width="32" height="64" rx="4" fill="url(#tint)"/>
+        <path d="M446 73 L456 73 L440 137 L436 137 L436 120Z" fill="#fff" opacity=".28"/>
+        <rect x="438" y="142" width="14" height="3" rx="1.5" fill="#c9d2d8"/>
+        <rect x="466" y="100" width="3" height="16" rx="1.5" fill="#c9d2d8"/>
+      
+        <!-- para-brisa + motorista -->
+        <path d="M480 60 H532 Q552 64 560 88 L568 126 H480 Z" fill="url(#ws)"/>
+        <g clip-path="url(#ws-clip)">
+          <rect x="480" y="60" width="90" height="70" fill="#101c25" opacity=".35"/>
+          <g transform="translate(512 124) scale(1.02)" style="--skin:#e0a67a;--shirt:#14323f;--hair:#222;--d:.4s;--t:2.4s;--lt:5s"><use href="#p"/></g>
+          <ellipse cx="540" cy="118" rx="9" ry="3" fill="#0a0a0a" opacity=".85" transform="rotate(-25 540 118)"/>
+          <path d="M495 60 L515 60 L492 126 L480 126Z" fill="#fff" opacity=".3"/>
         </g>
-        <rect x="12" y="76" width="316" height="12" fill="#0f3d4a"/>
-        <text x="170" y="100" text-anchor="middle" font-size="15" font-weight="800" fill="#ffffff" font-family="system-ui, sans-serif">SB TURISMO</text>
-        <circle cx="86" cy="112" r="17" fill="#16262e"/><circle cx="86" cy="112" r="8" fill="#d7dee2"/>
-        <circle cx="254" cy="112" r="17" fill="#16262e"/><circle cx="254" cy="112" r="8" fill="#d7dee2"/>
-        <circle cx="322" cy="66" r="6" fill="#ffe08a"/>
+        <path d="M480 60 H532 Q552 64 560 88 L568 126 H480 Z" fill="none" stroke="#2a2f33" stroke-width="3"/>
+        <!-- retrovisor -->
+        <rect x="472" y="94" width="3" height="14" fill="#333"/><rect x="466" y="96" width="9" height="16" rx="3" fill="#222"/>
+      
+        <!-- frente: farol, grade, para-choque -->
+        <path d="M578 112 L618 104 L618 146 L578 138Z" fill="#fff3b0" class="beam" opacity=".4"/>
+        <path d="M570 126 H586 Q590 132 586 140 H572Z" fill="#fff7cf" stroke="#9aa6ad" stroke-width="1.5"/>
+        <path d="M572 144 H586 L580 150 H572Z" fill="#e8590c" stroke="#8a3406"/>
+        <rect x="540" y="160" width="46" height="9" rx="4" fill="#2b3237"/>
+        <rect x="34" y="160" width="40" height="9" rx="4" fill="#2b3237"/>
+        <!-- lanterna traseira e faixa -->
+        <rect x="34" y="104" width="6" height="26" rx="2" fill="#c1121f"/>
+        <!-- friso inferior -->
+        <path d="M34 168 H578" stroke="#6e2905" stroke-width="3"/>
+      </g>
+      
+      <!-- caixas de roda + rodas -->
+      <g clip-path="url(#archclip)">
+        <circle cx="130" cy="172" r="37" fill="#0a0e11"/>
+        <circle cx="500" cy="172" r="37" fill="#0a0e11"/>
+      </g>
+      <g transform="translate(130 172)"><g class="wheel"><circle r="31" fill="url(#tire)"/><circle r="30" fill="none" stroke="#000" stroke-width="2.4" stroke-dasharray="3 4" opacity=".5"/><circle r="22" fill="#11181d"/><circle r="17" fill="url(#alloy)"/>
+        <g stroke="#6d7a83" stroke-width="2.6"><line x1="-16" y1="0" x2="16" y2="0"/><line x1="0" y1="-16" x2="0" y2="16"/><line x1="-11" y1="-11" x2="11" y2="11"/><line x1="-11" y1="11" x2="11" y2="-11"/></g><circle r="5" fill="#2a3238"/><circle r="1.8" fill="#aab6bd"/></g></g>
+      <g transform="translate(500 172)"><g class="wheel"><circle r="31" fill="url(#tire)"/><circle r="30" fill="none" stroke="#000" stroke-width="2.4" stroke-dasharray="3 4" opacity=".5"/><circle r="22" fill="#11181d"/><circle r="17" fill="url(#alloy)"/>
+        <g stroke="#6d7a83" stroke-width="2.6"><line x1="-16" y1="0" x2="16" y2="0"/><line x1="0" y1="-16" x2="0" y2="16"/><line x1="-11" y1="-11" x2="11" y2="11"/><line x1="-11" y1="11" x2="11" y2="-11"/></g><circle r="5" fill="#2a3238"/><circle r="1.8" fill="#aab6bd"/></g></g>
+      </g>
+      <g fill="#c4bba9">
+        <circle class="puff" cx="104" cy="200" r="5" style="--d:.2s"/><circle class="puff" cx="104" cy="200" r="4" style="--d:1.1s"/>
+        <circle class="puff" cx="474" cy="200" r="5" style="--d:.6s"/><circle class="puff" cx="474" cy="200" r="4" style="--d:1.5s"/>
+      </g>
       </svg>
     </div>
     <form id="authForm" class="card auth-anim">
