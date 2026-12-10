@@ -61,7 +61,7 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .coaster-mini { display: none; } }
 .home-intro h1 .hl { color: var(--accent-2); }
 .home-intro .lead { margin-bottom: 0; }
-.section-title { display: inline-block; background: rgba(255, 255, 255, 0.92); border-radius: 999px; padding: 8px 18px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
+.section-title { display: block; width: fit-content; margin-left: auto; margin-right: auto; text-align: center; background: rgba(255, 255, 255, 0.92); border-radius: 999px; padding: 8px 18px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
 /* Textos legíveis em TODAS as telas sobre o mosaico (detalhe da viagem,
    reserva, pagamento, login, criar conta, Minhas viagens, Área do viajante
    e páginas de política): halo branco em todos os textos
