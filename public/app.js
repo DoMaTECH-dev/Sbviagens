@@ -1663,7 +1663,11 @@ async function renderMyTrips() {
   if (!meAccount) return go({ name: "auth", mode: "login", msg: "Faça login para ver suas viagens." });
   const s = getSession();
   const { bookings } = await Api.listMyBookings({ token: s.travelerToken });
-  const cpfBookings = bookings.length ? [] : (await Api.listBookingsByCpf({ cpf: meAccount.cpf })).bookings;
+  /* Sem reservas na conta, tenta achar reservas pelo CPF. No Firebase as
+     regras de segurança negam essa consulta (ninguém lê reserva de outro
+     viajante), então a negação vira "nenhuma reserva" em vez de tela de
+     erro — conta nova sem reservas vê a mensagem normal. */
+  const cpfBookings = bookings.length ? [] : (await Api.listBookingsByCpf({ cpf: meAccount.cpf }).catch(() => ({ bookings: [] }))).bookings;
   const all = bookings.length ? bookings : cpfBookings;
   app.innerHTML = `
     <h1>Minhas viagens</h1>
