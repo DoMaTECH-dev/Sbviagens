@@ -701,7 +701,7 @@ function publicBooking(db, b) {
     paymentMethod: b.paymentMethod, paymentStatus: b.paymentStatus,
     traveler: { ...b.traveler }, amountCents: b.amountCents,
     cancelled: b.cancelled, createdAt: b.createdAt,
-    trip: trip ? { destination: trip.destination, destinationState: trip.destinationState, date: trip.date, departTime: trip.departTime, whatsappGroupUrl: trip.whatsappGroupUrl || null, ...tripStats(db, trip) } : null,
+    trip: trip ? { destination: trip.destination, destinationState: trip.destinationState, date: trip.date, departTime: trip.departTime, minPeople: trip.minPeople, whatsappGroupUrl: trip.whatsappGroupUrl || null, ...tripStats(db, trip) } : null,
   };
 }
 function validateTripInput(input, isNew) {
