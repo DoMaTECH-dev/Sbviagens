@@ -341,6 +341,7 @@ function fbTripFromDoc(doc) {
     cancelled: !!d.cancelled, createdAt: fbTsToIso(d.createdAt),
     takenSeats: Array.isArray(d.takenSeats) ? d.takenSeats.map(Number).filter((n) => n > 0) : [],
     confirmedCount: Number(d.confirmedCount) || 0,
+    whatsappGroupUrl: d.whatsappGroupUrl || null,
   };
 }
 function fbPublicTrip(t) {
@@ -361,7 +362,7 @@ function fbPublicBooking(doc, tripsById) {
     amountCents: Math.round(Number(d.amountCents) || 0),
     cancelled: d.status === "cancelled" || d.cancelled === true,
     createdAt: fbTsToIso(d.createdAt),
-    trip: trip ? { destination: trip.destination, destinationState: trip.destinationState, date: trip.date, departTime: trip.departTime, ...statsFromCount(trip, trip.confirmedCount) } : null,
+    trip: trip ? { destination: trip.destination, destinationState: trip.destinationState, date: trip.date, departTime: trip.departTime, minPeople: trip.minPeople, whatsappGroupUrl: trip.whatsappGroupUrl || null, ...statsFromCount(trip, trip.confirmedCount) } : null,
   };
 }
 async function fbTripsById() {
