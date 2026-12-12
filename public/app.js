@@ -1678,8 +1678,7 @@ async function renderMyTrips() {
         <p class="small">${b.trip.confirmedPeople} de ${b.trip.minPeople} confirmados · ${b.trip.groupStatus === "confirmada" ? "viagem confirmada!" : "faltam " + b.trip.peopleNeeded + " pessoas"}</p>` : ""}
         <p class="price">${money(b.amountCents)}</p>
         <div class="live-track-slot" data-booking="${esc(b.id)}"></div>
-        ${b.trip && b.trip.whatsappGroupUrl && !b.cancelled ? `<a class="btn wpp-group" href="${esc(b.trip.whatsappGroupUrl)}" target="_blank" rel="noopener">${WPP_ICON}Grupo do WhatsApp</a>` : ""}
-        ${!b.cancelled ? `<button type="button" class="btn danger small" data-cancel="${esc(b.code)}">Cancelar reserva</button>` : ""}
+        ${!b.cancelled ? `<div class="booking-actions">${b.trip && b.trip.whatsappGroupUrl ? `<a class="btn wpp-group" href="${esc(b.trip.whatsappGroupUrl)}" target="_blank" rel="noopener">${WPP_ICON}Grupo do WhatsApp</a>` : ""}<button type="button" class="btn danger" data-cancel="${esc(b.code)}">Cancelar reserva</button></div>` : ""}
       </article>`).join("")}
     <button type="button" class="btn secondary" data-go="home">Ver viagens</button>`;
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
