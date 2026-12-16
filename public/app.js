@@ -1055,12 +1055,13 @@ async function refreshMe() {
 }
 function renderNav() {
   const s = getSession();
-  // Cabeçalho exatamente como no app do Muse: só logo à esquerda e,
-  // deslogado, "Entrar" (texto) + "Criar conta" (laranja) à direita.
-  // Sem botões "Viagens" / "Minhas viagens" no cabeçalho.
+  const passengerName = meAccount && String(meAccount.name || "").trim().split(/\s+/).filter(Boolean);
+  const passengerDisplayName = passengerName && passengerName.length
+    ? `Olá, ${passengerName.length > 1 ? `${passengerName[0]} ${passengerName[passengerName.length - 1]}` : passengerName[0]}`
+    : "Olá";
   nav.innerHTML = meAccount
-    ? `<button type="button" class="nav-link" data-go="mine">Minhas viagens</button>
-      <span class="small nav-name">Olá, ${esc(meAccount.name.split(" ")[0])}</span>
+    ? `<button type="button" class="nav-link nav-mine" data-go="mine">Minhas viagens</button>
+      <span class="small nav-name">${esc(passengerDisplayName)}</span>
       <button type="button" class="nav-link" id="logoutBtn">Sair</button>`
     : `<button type="button" class="nav-link ${route.name === "auth" ? "active" : ""}" data-go="auth">Entrar</button>
       <button type="button" class="btn orange small" id="createAccountBtn" style="margin:0">Criar conta</button>`;
