@@ -284,7 +284,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   width: calc(100% - 20px);
   max-width: 1180px;
   margin: 0 auto 10px;
-  padding: 28px 26px 40px;
+  padding: 14px 18px 16px;
   color: var(--muted);
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 30px;
@@ -298,9 +298,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .footer-links { margin: 10px 0; }
 .footer .linklike { font-size: 14px; }
 /* Rodapé completo: políticas, redes sociais e direitos autorais. */
-.footer-legal { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; margin: 14px 0; }
+.footer-legal { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin: 4px 0; }
 .footer-legal .linklike { color: var(--accent); }
-.footer-social { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 14px 0; color: var(--text); font-weight: 600; }
+.footer-social { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 6px 0; color: var(--text); font-weight: 600; }
 .footer-social a { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--surface-muted); color: var(--accent); text-decoration: none; transition: background .15s ease, color .15s ease, transform .15s ease; }
 .footer-social a:hover { background: var(--accent-2); color: #fff; transform: translateY(-1px); }
 .footer-copy { color: var(--muted); }
@@ -356,7 +356,7 @@ td, th { overflow-wrap: anywhere; }
   .topnav { width: 100%; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
   .nav-name { margin-left: 0; text-align: center; }
   /* Rodapé: nada cortado embaixo — respiro extra e texto inteiro visível. */
-  .footer { padding: 24px 16px 64px; }
+  .footer { padding: 12px 14px 14px; }
   .footer p { overflow-wrap: break-word; }
 }
 
