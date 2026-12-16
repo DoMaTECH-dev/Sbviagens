@@ -371,6 +371,22 @@ async function fbTripsById() {
   snap.docs.forEach((doc) => { map[doc.id] = fbTripFromDoc(doc); });
   return map;
 }
+/* Link do grupo de WhatsApp: mora no documento PRIVADO da viagem
+   (trips/{tripId}/private/whatsapp), que as regras só deixam ler a dona
+   e quem tem reserva naquela viagem. O documento público da viagem não
+   guarda mais o link. O fallback é só a transição da migração: enquanto
+   um link antigo ainda estiver no documento público, ele continua
+   valendo; depois que a dona salva a viagem no painel, o link vai pro
+   privado e some do público. Sem reserva, a leitura do privado é
+   negada pelas regras e o botão simplesmente não aparece. */
+async function fbWhatsappGroupUrl(tripId, fallback) {
+  try {
+    const doc = await fbDb.collection("trips").doc(tripId).collection("private").doc("whatsapp").get();
+    const url = doc.exists ? String((doc.data() || {}).whatsappGroupUrl || "") : "";
+    if (/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(url)) return url;
+  } catch (e) { console.warn("Não foi possível ler o link do grupo da viagem:", e); }
+  return fallback || null;
+}
 /* Lê o perfil do viajante (doc "travelers"/uid). Sem doc (conta criada
    fora do cadastro), devolve o mínimo a partir do usuário do Auth. */
 async function fbReadTraveler(uid) {
@@ -633,6 +649,14 @@ const Api = {
       const tripsById = await fbTripsById();
       const bookings = snap.docs.map((d) => fbPublicBooking(d, tripsById))
         .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+      /* Botão "Grupo do WhatsApp": o link vem do documento privado da
+         viagem (só quem tem reserva lê). Uma leitura por viagem, não
+         por reserva. */
+      const groupTripIds = [...new Set(bookings.filter((b) => !b.cancelled && b.trip).map((b) => b.tripId))];
+      await Promise.all(groupTripIds.map(async (tripId) => {
+        const url = await fbWhatsappGroupUrl(tripId, (tripsById[tripId] || {}).whatsappGroupUrl);
+        bookings.forEach((b) => { if (b.tripId === tripId && b.trip) b.trip.whatsappGroupUrl = url; });
+      }));
       return { ok: true, bookings };
     }
     const s = getSession();
