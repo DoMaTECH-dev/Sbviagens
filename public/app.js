@@ -1107,7 +1107,7 @@ function tripCard(t) {
     <p>${badge} ${t.priceCents > 0 ? `<span class="price">${money(t.priceCents)}</span>` : `<span class="price price-unset">Preço a definir</span>`}</p>
     <div class="trip-actions">
       <button type="button" class="btn small secondary">Ver a viagem</button>
-      <button type="button" class="btn small orange reserve-bus" data-reserve="${t.id}"><span class="reserve-bus-icon" aria-hidden="true">🚌</span>Reservar vaga</button>
+      <button type="button" class="btn small orange" data-reserve="${t.id}">Reservar vaga</button>
     </div>
   </article>`;
 }
@@ -1240,11 +1240,8 @@ async function renderHome(msg) {
   app.querySelectorAll("[data-reserve]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
     const tripId = b.dataset.reserve;
-    b.classList.add("bus-running");
-    setTimeout(() => {
-      if (!meAccount) { go({ name: "auth", mode: "login" }); return; }
-      go({ name: "booking", tripId });
-    }, 650);
+    if (!meAccount) { go({ name: "auth", mode: "login" }); return; }
+    go({ name: "booking", tripId });
   }));
 }
 
