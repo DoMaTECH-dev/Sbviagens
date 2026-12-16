@@ -58,7 +58,16 @@ a { color: var(--accent); }
   -webkit-backdrop-filter: blur(3px);
 }
 /* Título da home sobre o mosaico: painel branco translúcido, fotos vivas ao redor. */
-.home-intro { background: rgba(255, 255, 255, 0.88); border-radius: 16px; padding: 18px 20px; margin: 8px 0 18px; box-shadow: 0 2px 12px rgba(15, 61, 74, 0.10); }
+.home-intro {
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin: 8px 0 18px;
+  box-shadow: 0 2px 12px rgba(15, 61, 74, 0.10);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
 .home-intro p:first-child { margin-top: 0; }
 /* Título grande da home: resto em verde-escuro, "aventura!" em laranja
    (classe .hl = #e8590c), bem grande e legível sobre o mosaico, dentro do
@@ -70,7 +79,20 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .coaster-mini { display: none; } }
 .home-intro h1 .hl { color: var(--accent-2); }
 .home-intro .lead { margin-bottom: 0; }
-.section-title { display: block; width: fit-content; margin-left: auto; margin-right: auto; text-align: center; background: rgba(255, 255, 255, 0.92); border-radius: 999px; padding: 8px 18px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
+.section-title {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 999px;
+  padding: 8px 18px;
+  box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
 /* Textos legíveis em TODAS as telas sobre o mosaico (detalhe da viagem,
    reserva, pagamento, login, criar conta, Minhas viagens, Área do viajante
    e páginas de política): halo branco em todos os textos
