@@ -120,20 +120,17 @@ label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 5px; }
 img { max-width: 100%; display: block; }
 
 .container { max-width: 880px; margin: 0 auto; padding: 20px 16px 48px; }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; min-height: 64px; padding: 8px 22px; width: calc(100% - 20px); max-width: 1180px; margin: 10px auto 0; }
-.logo-block { display: flex; flex-direction: row; align-items: center; gap: 18px; line-height: 1.1; text-decoration: none; flex-shrink: 0; min-width: 0; }
+.topbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; min-height: 64px; padding: 8px 22px; width: calc(100% - 20px); max-width: 1180px; margin: 10px auto 0; }
+.logo-block { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; justify-content: center; line-height: 1.1; text-decoration: none; flex-shrink: 0; min-width: 0; }
 .logo { font-size: 28px; font-weight: 900; color: var(--text); text-decoration: none; white-space: nowrap; }
 .logo span { color: var(--accent-2); }
-.tagline { margin-top: 0; letter-spacing: 0; font-size: 16px; font-weight: 800; color: var(--text); white-space: nowrap; }
-.topnav { margin-left: auto; display: flex; align-items: center; gap: 20px; flex-wrap: nowrap; flex-shrink: 0; }
+.topnav { width: 100%; margin-left: 0; display: flex; align-items: center; justify-content: flex-end; gap: 20px; flex-wrap: nowrap; flex-shrink: 0; }
 .nav-link { background: none; border: none; padding: 8px 2px; color: var(--text); font-weight: 600; white-space: nowrap; }
 .nav-link.active { color: var(--accent-2); }
-.nav-name { white-space: nowrap; color: var(--muted); }
+.nav-name { margin-left: auto; white-space: nowrap; color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (max-width: 480px) {
-  .topbar { min-height: 58px; padding: 8px 14px; gap: 8px; }
-  .logo-block { gap: 8px; }
+  .topbar { padding: 10px 14px 8px; }
   .logo { font-size: 22px; }
-  .tagline { font-size: 11px; }
   .topnav { gap: 12px; }
   .btn.orange.small { padding: 10px 14px; }
 }
@@ -353,9 +350,11 @@ td, th { overflow-wrap: anywhere; }
   #app h2 { overflow-wrap: break-word; }
   .trip-date-time { font-size: 22px; }
   .route { font-size: 17px; }
-  /* Cabeçalho pode quebrar em duas linhas no celular estreito, sem cortar. */
-  .topbar { flex-wrap: wrap; }
-  .topnav { flex-wrap: wrap; }
+  /* No celular: marca centralizada na primeira linha e navegação na segunda. */
+  .topbar { flex-direction: column; align-items: stretch; gap: 4px; min-height: 0; padding: 10px 14px 8px; }
+  .logo-block { position: static; transform: none; justify-content: center; }
+  .topnav { width: 100%; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+  .nav-name { margin-left: 0; text-align: center; }
   /* Rodapé: nada cortado embaixo — respiro extra e texto inteiro visível. */
   .footer { padding: 24px 16px 64px; }
   .footer p { overflow-wrap: break-word; }
