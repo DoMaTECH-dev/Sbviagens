@@ -79,7 +79,7 @@ service cloud.firestore {
       return before is list && after is list
         && (after == before || seatAdded || seatRemoved)
         && request.resource.data.confirmedCount == after.size()
-        && after.size() <= resource.data.totalSeats
+        && after.size() <= resource.data.totalSeats * 2
         && passengerUidsOnlyOwn()
         && (!passengerAdded || seatAdded)
         && (!passengerRemoved || seatRemoved);
@@ -106,11 +106,11 @@ service cloud.firestore {
       let d = request.resource.data;
       let trip = get(/databases/$(database)/documents/trips/$(d.tripId)).data;
       return d.keys().hasOnly(['tripId', 'travelerId', 'accountId', 'name',
-              'email', 'phone', 'cpf', 'cpfDigits', 'seat', 'code',
+              'email', 'phone', 'cpf', 'cpfDigits', 'seat', 'busNumber', 'seatNumber', 'code',
               'amountCents', 'paymentMethod', 'paymentStatus', 'status',
               'cancelled', 'traveler', 'createdAt'])
         && d.keys().hasAll(['tripId', 'travelerId', 'accountId', 'name',
-              'email', 'phone', 'cpf', 'cpfDigits', 'seat', 'code',
+              'email', 'phone', 'cpf', 'cpfDigits', 'seat', 'busNumber', 'seatNumber', 'code',
               'amountCents', 'paymentMethod', 'paymentStatus', 'status',
               'cancelled', 'traveler', 'createdAt'])
         && d.travelerId == request.auth.uid
@@ -125,6 +125,13 @@ service cloud.firestore {
         && d.seat is int
         && d.seat >= 1
         && d.seat <= trip.totalSeats
+        && d.busNumber is int
+        && d.busNumber >= 1
+        && d.busNumber <= 2
+        && d.seatNumber is int
+        && d.seatNumber == d.seat
+        && d.seatNumber >= 1
+        && d.seatNumber <= trip.totalSeats
         && isStringUpTo(d.name, 120) && d.name.size() >= 1
         && isStringUpTo(d.email, 254)
         && isStringUpTo(d.phone, 30)
@@ -154,10 +161,12 @@ service cloud.firestore {
       // na revisão de segurança — ela deixava qualquer conta logada
       // criar viagem com campo extra inventado.
       allow create, update, delete: if isAdmin();
-      // Só os contadores de ocupação, um assento por vez (ver
-      // validCounterUpdate), e a lista de passageiros da viagem.
+      // Só os contadores de ocupação dos dois ônibus, os nomes públicos
+      // dos ocupantes e a lista de passageiros podem ser alterados.
       allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['takenSeats', 'confirmedCount', 'passengerUids'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'takenSeats', 'busTakenSeats', 'seatNames', 'confirmedCount', 'passengerUids'
+        ])
         && validCounterUpdate();
     }
 

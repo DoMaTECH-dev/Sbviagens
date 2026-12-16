@@ -297,6 +297,14 @@ try {
 }
 async function fbReady() { if (fbAuthReady) await fbAuthReady; }
 function fbUid() { const u = fbAuth && fbAuth.currentUser; return u ? u.uid : null; }
+function shortPassengerName(fullName) {
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "";
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0];
+}
+function seatKey(busNumber, seatNumber) {
+  return `${Number(busNumber) || 1}:${Number(seatNumber)}`;
+}
 function fbTsToIso(v) {
   if (!v) return "";
   if (typeof v === "string") return v;
@@ -334,12 +342,14 @@ function fbTripFromDoc(doc) {
     durationMinutes: Number(d.durationMinutes) || 0,
     priceCents: Math.round(Number(d.priceCents) || 0),
     busClass: d.busClass || "Executivo",
-    totalSeats: Number(d.totalSeats) || 46, minPeople: Number(d.minPeople) || 1,
+    totalSeats: Number(d.totalSeats) || 46, totalBuses: Number(d.totalBuses) || 2, minPeople: Number(d.minPeople) || 1,
     description: d.description || "",
     amenities: Array.isArray(d.amenities) ? d.amenities : [],
     photos, imageUrl: photos[0] || d.imageUrl || null,
     cancelled: !!d.cancelled, createdAt: fbTsToIso(d.createdAt),
-    takenSeats: Array.isArray(d.takenSeats) ? d.takenSeats.map(Number).filter((n) => n > 0) : [],
+    takenSeats: Array.isArray(d.takenSeats) ? d.takenSeats : [],
+    busTakenSeats: d.busTakenSeats && typeof d.busTakenSeats === "object" ? d.busTakenSeats : {},
+    seatNames: d.seatNames && typeof d.seatNames === "object" ? d.seatNames : {},
     confirmedCount: Number(d.confirmedCount) || 0,
     whatsappGroupUrl: d.whatsappGroupUrl || null,
   };
@@ -356,7 +366,8 @@ function fbPublicBooking(doc, tripsById) {
   const d = doc.data() || {};
   const trip = tripsById[d.tripId];
   return {
-    id: doc.id, code: d.code || "", tripId: d.tripId || "", seat: Number(d.seat) || 0,
+    id: doc.id, code: d.code || "", tripId: d.tripId || "", seat: Number(d.seatNumber) || Number(d.seat) || 0,
+    busNumber: Number(d.busNumber) || 1, seatNumber: Number(d.seatNumber) || Number(d.seat) || 0,
     paymentMethod: d.paymentMethod || "pix", paymentStatus: d.paymentStatus || "pendente",
     traveler: d.traveler || { name: d.name || "", cpf: d.cpf || "", email: d.email || "", phone: d.phone || "", birthDate: d.birthDate || "" },
     amountCents: Math.round(Number(d.amountCents) || 0),
@@ -416,7 +427,10 @@ async function fbSeedTestTripsIfEmpty() {
     trip.id = tripIdFor(trip);
     trip.cancelled = false;
     trip.createdAt = now;
+    trip.totalBuses = 2;
     trip.takenSeats = [];
+    trip.busTakenSeats = { "1": [], "2": [] };
+    trip.seatNames = {};
     trip.confirmedCount = 0;
     const { id, ...data } = trip;
     batch.set(fbDb.collection("trips").doc(id), data);
@@ -536,24 +550,43 @@ const Api = {
       try {
         /* Assentos ocupados a partir das reservas da viagem (não canceladas). */
         const snap = await fbDb.collection("bookings").where("tripId", "==", tripId).get();
-        const taken = snap.docs.map((d) => d.data())
-          .filter((b) => b.status !== "cancelled" && !b.cancelled)
-          .map((b) => Number(b.seat)).filter((n) => n > 0);
-        return { ok: true, takenSeats: taken };
+        const seatNames = {};
+        const taken = [];
+        for (const d of snap.docs) {
+          const b = d.data() || {};
+          if (b.status === "cancelled" || b.cancelled) continue;
+          const busNumber = Number(b.busNumber) || 1;
+          const seatNumber = Number(b.seatNumber) || Number(b.seat);
+          if (!seatNumber) continue;
+          taken.push(seatKey(busNumber, seatNumber));
+          const fullName = b.name || (b.traveler && b.traveler.name) || "";
+          seatNames[seatKey(busNumber, seatNumber)] = shortPassengerName(fullName);
+        }
+        return { ok: true, takenSeats: taken, seatNames };
       } catch (e) {
         /* As regras só deixam cada viajante ler as próprias reservas, então
            essa consulta pode ser negada — aí valem os contadores públicos
            da viagem (takenSeats), mantidos ao reservar/cancelar. */
         const doc = await fbDb.collection("trips").doc(tripId).get();
-        const taken = doc.exists ? fbTripFromDoc(doc).takenSeats : [];
-        return { ok: true, takenSeats: taken };
+        if (!doc.exists) return { ok: true, takenSeats: [], seatNames: {} };
+        const trip = fbTripFromDoc(doc);
+        return { ok: true, takenSeats: trip.takenSeats, seatNames: trip.seatNames };
       }
     }
     const db = loadDb();
-    const taken = db.bookings.filter((b) => b.tripId === tripId && !b.cancelled).map((b) => b.seat);
-    return { ok: true, takenSeats: taken };
+    const taken = [];
+    const seatNames = {};
+    db.bookings.filter((b) => b.tripId === tripId && !b.cancelled).forEach((b) => {
+      const busNumber = Number(b.busNumber) || 1;
+      const seatNumber = Number(b.seatNumber) || Number(b.seat);
+      if (!seatNumber) return;
+      const key = seatKey(busNumber, seatNumber);
+      taken.push(key);
+      seatNames[key] = shortPassengerName((b.traveler && b.traveler.name) || b.name || "");
+    });
+    return { ok: true, takenSeats: taken, seatNames };
   },
-  async createBooking({ token: tok, tripId, seat, paymentMethod, traveler }) {
+  async createBooking({ token: tok, tripId, busNumber: requestedBusNumber, seat, paymentMethod, traveler }) {
     if (FIREBASE) {
       await fbReady();
       const uid = fbUid();
@@ -583,12 +616,30 @@ const Api = {
         trip = fbTripFromDoc(tripSnap);
         if (trip.cancelled) throw new Error("Viagem não encontrada.");
         seat = Number(seat);
+        const busNumber = Number(requestedBusNumber) === 2 ? 2 : 1;
         if (!seat || seat < 1 || seat > trip.totalSeats) throw new Error("Escolha um assento válido.");
-        if (trip.takenSeats.includes(seat)) throw new Error("Esse assento já está ocupado.");
-        const takenSeats = [...trip.takenSeats, seat].sort((a, b) => a - b);
+        const busTakenSeats = {
+          "1": Array.isArray(trip.busTakenSeats["1"]) ? trip.busTakenSeats["1"].map(Number).filter((n) => n > 0) : [],
+          "2": Array.isArray(trip.busTakenSeats["2"]) ? trip.busTakenSeats["2"].map(Number).filter((n) => n > 0) : [],
+        };
+        if (!busTakenSeats["1"].length && trip.takenSeats.length) {
+          trip.takenSeats.forEach((value) => {
+            if (typeof value === "number" || /^\d+$/.test(String(value))) busTakenSeats["1"].push(Number(value));
+          });
+        }
+        if (busTakenSeats[String(busNumber)].includes(seat)) throw new Error("Esse assento já está ocupado.");
+        busTakenSeats[String(busNumber)].push(seat);
+        busTakenSeats["1"] = [...new Set(busTakenSeats["1"])].sort((a, b) => a - b);
+        busTakenSeats["2"] = [...new Set(busTakenSeats["2"])].sort((a, b) => a - b);
+        const takenKeys = [
+          ...busTakenSeats["1"].map((n) => seatKey(1, n)),
+          ...busTakenSeats["2"].map((n) => seatKey(2, n)),
+        ];
+        const seatNames = { ...(trip.seatNames || {}) };
+        seatNames[seatKey(busNumber, seat)] = shortPassengerName(tName);
         tx.set(bookingRef, {
           tripId, travelerId: uid, accountId: uid,
-          name: tName, email: tEmail, phone: tPhone, cpf: tCpf, cpfDigits: digits(tCpf),
+          name: tName, busNumber, seatNumber: seat, email: tEmail, phone: tPhone, cpf: tCpf, cpfDigits: digits(tCpf),
           seat, code, amountCents: trip.priceCents,
           paymentMethod, paymentStatus: "pendente", status: "ativa", cancelled: false,
           traveler: { name: tName, cpf: tCpf, email: tEmail, phone: tPhone, birthDate: tBirth },
@@ -597,14 +648,20 @@ const Api = {
         /* A lista passengerUids da viagem marca quem tem reserva: é ela
            que as regras do Firestore usam para liberar o rastreio ao
            vivo só para os viajantes dessa viagem (ver firestore.rules). */
-        tx.update(tripRef, { takenSeats, confirmedCount: takenSeats.length, passengerUids: firebase.firestore.FieldValue.arrayUnion(uid) });
+        tx.update(tripRef, {
+          takenSeats: takenKeys,
+          busTakenSeats,
+          seatNames,
+          confirmedCount: takenKeys.length,
+          passengerUids: firebase.firestore.FieldValue.arrayUnion(uid),
+        });
       });
       /* Atualiza o perfil do viajante com os dados da reserva. */
       await fbDb.collection("travelers").doc(uid).set(
         { name: tName, cpf: tCpf, phone: tPhone, birthDate: tBirth }, { merge: true }
       ).catch(() => {});
       const booking = {
-        id: bookingRef.id, code, tripId, seat,
+        id: bookingRef.id, code, tripId, busNumber, seatNumber: seat, seat,
         paymentMethod, paymentStatus: "pendente",
         traveler: { name: tName, cpf: tCpf, email: tEmail, phone: tPhone, birthDate: tBirth },
         amountCents: trip.priceCents, cancelled: false, createdAt: new Date().toISOString(),
@@ -618,8 +675,9 @@ const Api = {
     const trip = db.trips.find((t) => t.id === tripId && !t.cancelled);
     if (!trip) throw new Error("Viagem não encontrada.");
     seat = Number(seat);
+    const busNumber = Number(requestedBusNumber) === 2 ? 2 : 1;
     if (!seat || seat < 1 || seat > trip.totalSeats) throw new Error("Escolha um assento válido.");
-    if (db.bookings.some((b) => b.tripId === tripId && b.seat === seat && !b.cancelled)) throw new Error("Esse assento já está ocupado.");
+    if (db.bookings.some((b) => b.tripId === tripId && (Number(b.busNumber) || 1) === busNumber && (Number(b.seatNumber) || Number(b.seat)) === seat && !b.cancelled)) throw new Error("Esse assento já está ocupado.");
     if (paymentMethod !== "pix") throw new Error("O pagamento é por Pix.");
     const t = traveler || {};
     if (!t.name || digits(t.cpf || "").length < 11) throw new Error("Confira os dados do viajante (nome e CPF).");
@@ -631,7 +689,7 @@ const Api = {
       account.name = t.name; account.cpf = t.cpf; account.phone = t.phone || account.phone; account.birthDate = t.birthDate || account.birthDate;
     }
     const booking = {
-      id: uid(), code: bookingCode(), tripId, accountId: s.travelerId, seat,
+      id: uid(), code: bookingCode(), tripId, accountId: s.travelerId, busNumber, seatNumber: seat, seat,
       paymentMethod, paymentStatus: "pendente",
       traveler: { name: t.name, cpf: t.cpf, email: t.email || (account && account.email) || "", phone: t.phone || "", birthDate: t.birthDate || "" },
       amountCents: trip.priceCents, cancelled: false, createdAt: new Date().toISOString(),
@@ -695,9 +753,28 @@ const Api = {
         tx.update(doc.ref, { status: "cancelled", cancelled: true });
         if (tripSnap.exists) {
           const trip = fbTripFromDoc(tripSnap);
-          const takenSeats = trip.takenSeats.filter((s) => s !== Number(data.seat));
+          const busNumber = Number(data.busNumber) || 1;
+          const seatNumber = Number(data.seatNumber) || Number(data.seat);
+          const busTakenSeats = {
+            "1": Array.isArray(trip.busTakenSeats["1"]) ? trip.busTakenSeats["1"].map(Number).filter((n) => n > 0) : [],
+            "2": Array.isArray(trip.busTakenSeats["2"]) ? trip.busTakenSeats["2"].map(Number).filter((n) => n > 0) : [],
+          };
+          if (!busTakenSeats["1"].length && trip.takenSeats.length) {
+            trip.takenSeats.forEach((value) => {
+              if (typeof value === "number" || /^\d+$/.test(String(value))) busTakenSeats["1"].push(Number(value));
+            });
+          }
+          busTakenSeats[String(busNumber)] = busTakenSeats[String(busNumber)].filter((n) => n !== seatNumber);
+          busTakenSeats["1"] = [...new Set(busTakenSeats["1"])];
+          busTakenSeats["2"] = [...new Set(busTakenSeats["2"])];
+          const takenKeys = [
+            ...busTakenSeats["1"].map((n) => seatKey(1, n)),
+            ...busTakenSeats["2"].map((n) => seatKey(2, n)),
+          ];
+          const seatNames = { ...(trip.seatNames || {}) };
+          delete seatNames[seatKey(busNumber, seatNumber)];
           /* Sai da lista de passageiros: perde o acesso ao rastreio. */
-          tx.update(tripRef, { takenSeats, confirmedCount: takenSeats.length, passengerUids: firebase.firestore.FieldValue.arrayRemove(uid) });
+          tx.update(tripRef, { takenSeats: takenKeys, busTakenSeats, seatNames, confirmedCount: takenKeys.length, passengerUids: firebase.firestore.FieldValue.arrayRemove(uid) });
         }
       });
       return { ok: true };
@@ -721,6 +798,7 @@ function publicBooking(db, b) {
   const trip = db.trips.find((t) => t.id === b.tripId);
   return {
     id: b.id, code: b.code, tripId: b.tripId, seat: b.seat,
+    busNumber: Number(b.busNumber) || 1, seatNumber: Number(b.seatNumber) || Number(b.seat) || 0,
     paymentMethod: b.paymentMethod, paymentStatus: b.paymentStatus,
     traveler: { ...b.traveler }, amountCents: b.amountCents,
     cancelled: b.cancelled, createdAt: b.createdAt,
@@ -1566,18 +1644,27 @@ async function renderBooking(tripId) {
   const { trips } = await Api.listTrips();
   const t = trips.find((x) => x.id === tripId);
   if (!t) return go({ name: "home" });
-  const { takenSeats } = await Api.getTripSeats({ tripId });
+  const { takenSeats, seatNames: seatNamesResponse } = await Api.getTripSeats({ tripId });
   const taken = new Set(takenSeats);
+  const seatNames = seatNamesResponse || {};
   const me = meAccount || {};
   let payMethod = "pix";
-  const seatGrid = [];
-  for (let row = 0; row < Math.ceil(t.totalSeats / 4); row++) {
-    for (let col = 0; col < 4; col++) {
-      const seat = row * 4 + col + 1;
-      if (seat > t.totalSeats) break;
-      if (col === 2) seatGrid.push(`<span class="seat aisle" aria-hidden="true"></span>`);
-      seatGrid.push(`<button type="button" class="seat ${taken.has(seat) ? "taken" : ""}" data-seat="${seat}" ${taken.has(seat) ? "disabled" : ""}>${seat}</button>`);
+  const busMaps = [];
+  for (let busNumber = 1; busNumber <= 2; busNumber++) {
+    const seatGrid = [];
+    for (let row = 0; row < Math.ceil(t.totalSeats / 4); row++) {
+      for (let col = 0; col < 4; col++) {
+        const seat = row * 4 + col + 1;
+        if (seat > t.totalSeats) break;
+        if (col === 2) seatGrid.push(`<span class="seat aisle" aria-hidden="true"></span>`);
+        const key = seatKey(busNumber, seat);
+        const occupied = taken.has(key) || (taken.has(seat) && busNumber === 1);
+        const passengerName = seatNames[key] || "";
+        const occupiedLabel = passengerName ? `<span class="seat-name">${esc(passengerName)}</span>` : "";
+        seatGrid.push(`<button type="button" class="seat ${occupied ? "taken" : ""}" data-seat="${seat}" data-bus="${busNumber}" ${occupied ? "disabled" : ""}><span class="seat-number">${seat}</span>${occupiedLabel}</button>`);
+      }
     }
+    busMaps.push(`<section class="bus-seat-section"><h3>Ônibus ${busNumber}</h3><div class="seatmap">${seatGrid.join("")}</div></section>`);
   }
   app.innerHTML = `
     <button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para a viagem</button>
@@ -1587,7 +1674,7 @@ async function renderBooking(tripId) {
     <div id="bookMsg"></div>
     <form id="bookForm">
       <h2>Escolha seu assento</h2>
-      <div class="seatmap">${seatGrid.join("")}</div>
+      <div class="seatmaps">${busMaps.join("")}</div>
       <p class="legend">Cinza riscado = ocupado. Toque num assento livre para escolher. <span id="seatChosen">Nenhum assento escolhido.</span></p>
       <h2>Seus dados</h2>
       <label for="bName">Nome completo</label>
@@ -1609,8 +1696,8 @@ async function renderBooking(tripId) {
   app.querySelectorAll(".seat[data-seat]").forEach((b) => b.addEventListener("click", () => {
     app.querySelectorAll(".seat.selected").forEach((x) => x.classList.remove("selected"));
     b.classList.add("selected");
-    selectedSeat = Number(b.dataset.seat);
-    $("#seatChosen").textContent = "Assento escolhido: " + selectedSeat + ".";
+    selectedSeat = { busNumber: Number(b.dataset.bus), seatNumber: Number(b.dataset.seat) };
+    $("#seatChosen").textContent = `Ônibus ${selectedSeat.busNumber}, assento ${selectedSeat.seatNumber} escolhido.`;
   }));
   $("#bookForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1620,7 +1707,7 @@ async function renderBooking(tripId) {
     try {
       const s = getSession();
       const r = await Api.createBooking({
-        token: s.travelerToken, tripId: t.id, seat: selectedSeat, paymentMethod: payMethod,
+        token: s.travelerToken, tripId: t.id, busNumber: selectedSeat.busNumber, seat: selectedSeat.seatNumber, paymentMethod: payMethod,
         traveler: { name: $("#bName").value, cpf: $("#bCpf").value, email: $("#bEmail").value, phone: $("#bPhone").value, birthDate: $("#bBirth").value },
       });
       const amountCents = r.booking.amountCents || 0;
@@ -1652,7 +1739,7 @@ async function renderBooking(tripId) {
         <div class="card">
           <p><strong>Código da passagem:</strong> ${esc(r.booking.code)}</p>
           <p><strong>Viagem:</strong> ${esc(t.origin)} → ${esc(t.destination)} — ${fmtDate(t.date)} às ${esc(t.departTime)}</p>
-          <p><strong>Assento:</strong> ${r.booking.seat}</p>
+          <p><strong>Ônibus:</strong> ${r.booking.busNumber || 1} · <strong>Assento:</strong> ${r.booking.seatNumber || r.booking.seat}</p>
           <p><strong>Pagamento:</strong> Pix — ${r.booking.paymentStatus === "pago" ? "Pago" : "Pendente"}</p>
           <p><strong>Valor:</strong> ${amountCents > 0 ? money(amountCents) : "Preço a definir"}</p>
         </div>
@@ -1698,7 +1785,7 @@ async function renderMyTrips() {
     ${all.length === 0 ? `<div class="card"><p>Você ainda não tem reservas. Escolha uma viagem na página inicial.</p></div>` : all.map((b) => `
       <article class="card">
         <div class="route">${esc(b.trip ? b.trip.destination : "")} — ${b.trip ? fmtDate(b.trip.date) : ""}</div>
-        <p>Código da passagem: <strong>${esc(b.code)}</strong> · Assento ${b.seat} · ${b.paymentMethod === "pix" ? "Pix" : "Cartão"}</p>
+        <p>Código da passagem: <strong>${esc(b.code)}</strong> · Ônibus ${b.busNumber || 1} · Assento ${b.seatNumber || b.seat} · ${b.paymentMethod === "pix" ? "Pix" : "Cartão"}</p>
         <p><span class="badge ${b.paymentStatus === "pago" ? "pago" : "pendente"}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span>
         ${b.cancelled ? `<span class="badge cancelada">Cancelada</span>` : ""}</p>
         ${b.trip ? `<div class="progress"><div style="width:${b.trip.progress}%"></div></div>
