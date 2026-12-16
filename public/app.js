@@ -547,31 +547,24 @@ const Api = {
   async getTripSeats({ tripId }) {
     if (FIREBASE) {
       await fbReady();
-      try {
-        /* Assentos ocupados a partir das reservas da viagem (não canceladas). */
-        const snap = await fbDb.collection("bookings").where("tripId", "==", tripId).get();
-        const seatNames = {};
-        const taken = [];
-        for (const d of snap.docs) {
-          const b = d.data() || {};
-          if (b.status === "cancelled" || b.cancelled) continue;
-          const busNumber = Number(b.busNumber) || 1;
-          const seatNumber = Number(b.seatNumber) || Number(b.seat);
-          if (!seatNumber) continue;
-          taken.push(seatKey(busNumber, seatNumber));
-          const fullName = b.name || (b.traveler && b.traveler.name) || "";
-          seatNames[seatKey(busNumber, seatNumber)] = shortPassengerName(fullName);
-        }
-        return { ok: true, takenSeats: taken, seatNames };
-      } catch (e) {
-        /* As regras só deixam cada viajante ler as próprias reservas, então
-           essa consulta pode ser negada — aí valem os contadores públicos
-           da viagem (takenSeats), mantidos ao reservar/cancelar. */
-        const doc = await fbDb.collection("trips").doc(tripId).get();
-        if (!doc.exists) return { ok: true, takenSeats: [], seatNames: {} };
-        const trip = fbTripFromDoc(doc);
-        return { ok: true, takenSeats: trip.takenSeats, seatNames: trip.seatNames };
-      }
+      const doc = await fbDb.collection("trips").doc(tripId).get();
+      if (!doc.exists) return { ok: true, takenSeats: [], seatNames: {} };
+      const trip = fbTripFromDoc(doc);
+      const seatNames = { ...(trip.seatNames || {}) };
+      const bus1 = Array.isArray(trip.busTakenSeats["1"]) ? trip.busTakenSeats["1"].map(Number).filter((n) => n > 0) : [];
+      const bus2 = Array.isArray(trip.busTakenSeats["2"]) ? trip.busTakenSeats["2"].map(Number).filter((n) => n > 0) : [];
+      const legacy = !bus1.length && !bus2.length
+        ? trip.takenSeats.map((value) => typeof value === "number" ? value : Number(value)).filter((n) => n > 0)
+        : [];
+      return {
+        ok: true,
+        takenSeats: [
+          ...bus1.map((n) => seatKey(1, n)),
+          ...bus2.map((n) => seatKey(2, n)),
+          ...legacy.map((n) => seatKey(1, n)),
+        ],
+        seatNames,
+      };
     }
     const db = loadDb();
     const taken = [];
@@ -1661,7 +1654,9 @@ async function renderBooking(tripId) {
         const key = seatKey(busNumber, seat);
         const occupied = taken.has(key) || (taken.has(seat) && busNumber === 1);
         const passengerName = seatNames[key] || "";
-        const occupiedLabel = passengerName ? `<span class="seat-name">${esc(passengerName)}</span>` : "";
+        const occupiedLabel = passengerName
+          ? `<span class="seat-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4.5 20c.7-4.2 3.2-6.2 7.5-6.2s6.8 2 7.5 6.2"/></svg></span><span class="seat-name">${esc(passengerName)}</span>`
+          : "";
         seatGrid.push(`<button type="button" class="seat ${occupied ? "taken" : ""}" data-seat="${seat}" data-bus="${busNumber}" ${occupied ? "disabled" : ""}><span class="seat-number">${seat}</span>${occupiedLabel}</button>`);
       }
     }
