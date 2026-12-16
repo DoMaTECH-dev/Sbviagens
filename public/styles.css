@@ -40,8 +40,7 @@ a { color: var(--accent); }
    mesmo rolando a página). São 36 azulejos numa grade 6x6 esticada, então
    não sobra faixa azul vazia embaixo. Fotos vivas, sem véu pesado: só um
    clareamento bem leve (15%) para não apagar o mosaico. */
-.mosaic { position: fixed; inset: 0; z-index: 0; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr); gap: 0; overflow: hidden; pointer-events: none; }
-.mosaic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mosaic { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background-color: var(--bg); background-image: url("images/mosaic/fundo-mosaico.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; }
 .mosaic::after { content: ""; position: absolute; inset: 0; background: rgba(238, 246, 251, 0.15); }
 .topbar, main, .footer { position: relative; z-index: 1; }
 /* Cabeçalho em vidro fosco para deixar o mosaico visível por trás. */
@@ -111,7 +110,6 @@ a { color: var(--accent); }
 /* Títulos soltos diretamente sobre o mosaico (ex.: "Reservar: ..." e "Como vai ser a viagem" na tela de reserva, "Minhas viagens", "Área do viajante") também ganham painel branco sólido — o halo branco não bastava e eles ficavam apagados sobre as fotos. */
 #app > h1:not(.trip-title):not(.register-title), #app > h2:not(.section-title) { background: #ffffff; color: var(--text); border-radius: 12px; padding: 12px 16px; box-shadow: 0 2px 8px rgba(15, 61, 74, 0.10); }
 @media (max-width: 560px) {
-  .mosaic { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(9, 1fr); }
   .home-intro { padding: 14px 16px; }
   .home-intro h1 { font-size: 30px; }
 }
