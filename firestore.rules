@@ -10,17 +10,19 @@ rules_version = '2';
 // ele junta as permissões dos dois lados.
 //
 // - trips: catálogo público para leitura. A dona cria, edita, exclui e
-//   cancela. O cliente só (a) cria os 3 documentos-semente das viagens
-//   de teste (ids fixos, dados da semente) e (b) atualiza só os
-//   contadores takenSeats / confirmedCount ao reservar/cancelar.
-// - travelers/{uid}: cada viajante lê e escreve SÓ o próprio documento;
-//   a dona lê todos.
+//   cancela. O cliente só atualiza os contadores takenSeats /
+//   confirmedCount ao reservar/cancelar, um assento por vez.
+// - travelers/{uid}: cada viajante lê e escreve SÓ o próprio documento,
+//   só com os campos do perfil; a dona lê todos.
 // - bookings: a dona lê e altera todas (ex.: trocar Pago/Pendente);
 //   cada viajante só cria e lê as próprias, e só cancela as próprias.
+//   Reserva nova nasce sempre "pendente", com o preço da viagem no
+//   banco — cliente nenhum se marca "Pago" nem muda o preço.
 // - trips/{tripId}/tracking/live: a posição ao vivo do ônibus. Só a dona
 //   escreve; só a dona e os viajantes com reserva nessa viagem leem.
 //   Quem tem reserva é a lista passengerUids do documento da viagem
 //   (preenchida ao reservar, removida ao cancelar).
+// - Qualquer outra coleção: negado (regra final deste arquivo).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -28,6 +30,10 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email == "sbturismo.bus@gmail.com";
+    }
+
+    function isStringUpTo(v, max) {
+      return v is string && v.size() <= max;
     }
 
     // Quem tem reserva numa viagem: a lista passengerUids do documento
@@ -51,37 +57,104 @@ service cloud.firestore {
             && request.auth.uid in before && !(request.auth.uid in after));
     }
 
-    // Ids determinísticos das 3 viagens de teste (ver TEST_TRIPS em app.js):
-    // santa-cecilia-<destino>|<data>|<hora da saída>.
-    function seedTripIds() {
-      return [
-        'santa-cecilia-beto-carrero|2026-12-19|06:00',
-        'santa-cecilia-gramado|2026-12-20|07:00',
-        'santa-cecilia-rio-de-janeiro|2026-12-18|00:58',
-      ];
+    // Contadores da viagem ao reservar/cancelar: UM assento entra ou UM
+    // assento sai por escrita, o confirmedCount bate com a lista, nunca
+    // passa do total de assentos, e a lista de passageiros só muda na
+    // mesma direção (entrou na lista = reservou; saiu = cancelou).
+    // Sem isso, qualquer conta logada podia esvaziar ou lotar o ônibus
+    // mexendo direto nos contadores.
+    function validCounterUpdate() {
+      let before = resource.data.get('takenSeats', []);
+      let after = request.resource.data.get('takenSeats', []);
+      let seatAdded = after.hasAll(before) && after.size() == before.size() + 1;
+      let seatRemoved = before.hasAll(after) && before.size() == after.size() + 1;
+      let pBefore = resource.data.get('passengerUids', []);
+      let pAfter = request.resource.data.get('passengerUids', []);
+      let passengerAdded = pAfter.size() == pBefore.size() + 1;
+      let passengerRemoved = pBefore.size() == pAfter.size() + 1;
+      return before is list && after is list
+        && (after == before || seatAdded || seatRemoved)
+        && request.resource.data.confirmedCount == after.size()
+        && after.size() <= resource.data.totalSeats
+        && passengerUidsOnlyOwn()
+        && (!passengerAdded || seatAdded)
+        && (!passengerRemoved || seatRemoved);
+    }
+
+    // Perfil do viajante: só os campos do cadastro, com tamanho limite.
+    // Nada de guardar campo extra (ex.: um "role" inventado) nem texto
+    // gigante no documento.
+    function validTravelerData(d) {
+      return d.keys().hasOnly(['name', 'email', 'cpf', 'phone', 'birthDate', 'createdAt'])
+        && isStringUpTo(d.get('name', ''), 120)
+        && isStringUpTo(d.get('email', ''), 254)
+        && isStringUpTo(d.get('cpf', ''), 20)
+        && isStringUpTo(d.get('phone', ''), 30)
+        && isStringUpTo(d.get('birthDate', ''), 10)
+        && d.get('createdAt', request.time) is timestamp;
+    }
+
+    // Reserva nova válida: só os campos que o site grava, sempre
+    // "pendente" (só a dona marca "Pago" no painel), preço igual ao
+    // preço da viagem NO BANCO (não o que o navegador mandou), assento
+    // dentro do ônibus, viagem existente e não cancelada.
+    function validNewBooking() {
+      let d = request.resource.data;
+      let trip = get(/databases/$(database)/documents/trips/$(d.tripId)).data;
+      return d.keys().hasOnly(['tripId', 'travelerId', 'accountId', 'name',
+              'email', 'phone', 'cpf', 'cpfDigits', 'seat', 'code',
+              'amountCents', 'paymentMethod', 'paymentStatus', 'status',
+              'cancelled', 'traveler', 'createdAt'])
+        && d.keys().hasAll(['tripId', 'travelerId', 'accountId', 'name',
+              'email', 'phone', 'cpf', 'cpfDigits', 'seat', 'code',
+              'amountCents', 'paymentMethod', 'paymentStatus', 'status',
+              'cancelled', 'traveler', 'createdAt'])
+        && d.travelerId == request.auth.uid
+        && d.accountId == request.auth.uid
+        && d.paymentStatus == 'pendente'
+        && d.status == 'ativa'
+        && d.cancelled == false
+        && d.paymentMethod == 'pix'
+        && trip.get('cancelled', false) == false
+        && d.amountCents is int
+        && d.amountCents == trip.priceCents
+        && d.seat is int
+        && d.seat >= 1
+        && d.seat <= trip.totalSeats
+        && isStringUpTo(d.name, 120) && d.name.size() >= 1
+        && isStringUpTo(d.email, 254)
+        && isStringUpTo(d.phone, 30)
+        && isStringUpTo(d.cpf, 20)
+        && d.cpfDigits is string && d.cpfDigits.matches('^[0-9]{11}$')
+        && d.code is string && d.code.size() == 8
+        && d.createdAt == request.time
+        && d.traveler is map
+        && d.traveler.keys().hasOnly(['name', 'cpf', 'email', 'phone', 'birthDate'])
+        && isStringUpTo(d.traveler.get('name', ''), 120)
+        && isStringUpTo(d.traveler.get('cpf', ''), 20)
+        && isStringUpTo(d.traveler.get('email', ''), 254)
+        && isStringUpTo(d.traveler.get('phone', ''), 30)
+        && isStringUpTo(d.traveler.get('birthDate', ''), 10);
+    }
+
+    function ownBooking(d) {
+      return request.auth != null
+        && (d.get('travelerId', '') == request.auth.uid
+          || d.get('accountId', '') == request.auth.uid);
     }
 
     match /trips/{tripId} {
       allow read: if true;
-      // A dona pode tudo nas viagens.
+      // A dona pode tudo nas viagens. Cliente NÃO cria viagem: a antiga
+      // permissão de "semente" (criar as 3 viagens de teste) foi tirada
+      // na revisão de segurança — ela deixava qualquer conta logada
+      // criar viagem com campo extra inventado.
       allow create, update, delete: if isAdmin();
-      // Só a semente: usuário autenticado criando um dos 3 docs de teste,
-      // com os dados da semente (origem Santa Cecília, 46 assentos,
-      // mínimo 20, um dos 3 preços de teste).
-      allow create: if request.auth != null
-        && tripId in seedTripIds()
-        && request.resource.data.origin == 'Santa Cecília'
-        && request.resource.data.totalSeats == 46
-        && request.resource.data.minPeople == 20
-        && request.resource.data.priceCents in [12990, 18990, 27000];
-      // Só os contadores de ocupação, sempre coerentes entre si, e a
-      // lista de passageiros da viagem (só o próprio uid, ao reservar
-      // ou cancelar — é ela que libera o rastreio ao vivo).
+      // Só os contadores de ocupação, um assento por vez (ver
+      // validCounterUpdate), e a lista de passageiros da viagem.
       allow update: if request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['takenSeats', 'confirmedCount', 'passengerUids'])
-        && request.resource.data.confirmedCount == request.resource.data.takenSeats.size()
-        && request.resource.data.confirmedCount >= 0
-        && passengerUidsOnlyOwn();
+        && validCounterUpdate();
     }
 
     // Rastreio ao vivo do ônibus (trips/{tripId}/tracking/live): a
@@ -99,28 +172,33 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (request.auth != null && request.auth.uid == userId);
       allow create, update: if isAdmin()
-        || (request.auth != null && request.auth.uid == userId);
+        || (request.auth != null && request.auth.uid == userId
+            && validTravelerData(request.resource.data));
       allow delete: if isAdmin();
     }
 
     // Reservas: a dona lê e altera todas; cada viajante só cria, lê e
-    // cancela as próprias.
+    // cancela as próprias. Cancelar é só virar status/cancelled para
+    // cancelado — não dá para "descancelar" nem mexer em preço/Pago.
     match /bookings/{bookingId} {
-      allow read: if isAdmin()
-        || (request.auth != null && resource.data.accountId == request.auth.uid)
-        || (request.auth != null && resource.data.travelerId == request.auth.uid);
-      allow create: if request.auth != null
-        && (request.resource.data.accountId == request.auth.uid
-          || request.resource.data.travelerId == request.auth.uid);
+      allow read: if isAdmin() || ownBooking(resource.data);
+      allow create: if request.auth != null && validNewBooking();
       allow update, delete: if isAdmin();
-      allow update: if request.auth != null
-        && resource.data.travelerId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelled']);
+      allow update: if ownBooking(resource.data)
+        && resource.data.get('status', 'ativa') != 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelled'])
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.cancelled == true;
     }
 
     // Acesso do painel (legado, época das Cloud Functions): ninguém
     // lê ou escreve direto pelo navegador.
     match /admin/{docId} {
+      allow read, write: if false;
+    }
+
+    // Todo o resto: negado por padrão.
+    match /{document=**} {
       allow read, write: if false;
     }
   }
