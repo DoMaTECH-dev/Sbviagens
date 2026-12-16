@@ -125,10 +125,8 @@ async function sha256(text) {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 function bookingCode() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let out = "";
-  for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
+  /* Código da passagem: 4 dígitos apenas (ex.: 4827). */
+  return String(Math.floor(1000 + Math.random() * 9000));
 }
 function tripIdFor(t) {
   const slug = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -1860,7 +1858,7 @@ async function renderMyTrips() {
   const all = bookings.length ? bookings : cpfBookings;
   app.innerHTML = `
     <h1>Minhas viagens</h1>
-    <p class="muted">${esc(meAccount.name)} · ${esc(meAccount.email)}</p>
+    <p class="muted">${esc(meAccount.name)}</p>
     <div id="mineMsg"></div>
     ${all.length === 0 ? `<div class="card"><p>Você ainda não tem reservas. Escolha uma viagem na página inicial.</p></div>` : all.map((b) => `
       <article class="card">
