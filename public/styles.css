@@ -47,7 +47,16 @@ a { color: var(--accent); }
 /* Cabeçalho sobre o mosaico: fundo branco SÓLIDO (não translúcido) para o
    logo e os botões Entrar / Criar conta nunca ficarem invisíveis sobre as
    fotos — contraste forte, com borda e sombra marcando a faixa. */
-.topbar { background: #ffffff; border: 1px solid #e3e9ec; border-radius: 16px; margin-top: 12px; box-shadow: 0 4px 16px rgba(15, 61, 74, 0.16); }
+.topbar {
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(245, 249, 251, 0.78) 48%, rgba(255, 255, 255, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 30px;
+  margin-top: 10px;
+  box-shadow: 0 4px 18px rgba(15, 61, 74, 0.22);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
 /* Título da home sobre o mosaico: painel branco translúcido, fotos vivas ao redor. */
 .home-intro { background: rgba(255, 255, 255, 0.88); border-radius: 16px; padding: 18px 20px; margin: 8px 0 18px; box-shadow: 0 2px 12px rgba(15, 61, 74, 0.10); }
 .home-intro p:first-child { margin-top: 0; }
@@ -95,19 +104,20 @@ label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 5px; }
 img { max-width: 100%; display: block; }
 
 .container { max-width: 880px; margin: 0 auto; padding: 20px 16px 48px; }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; padding: 14px 20px; width: 100%; max-width: 920px; margin: 0 auto; }
-.logo-block { display: flex; flex-direction: column; line-height: 1.1; text-decoration: none; flex-shrink: 0; min-width: 0; }
-.logo { font-size: 28px; font-weight: 800; color: var(--text); text-decoration: none; white-space: nowrap; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; min-height: 96px; padding: 18px 26px; width: calc(100% - 20px); max-width: 1180px; margin: 10px auto 0; }
+.logo-block { display: flex; flex-direction: row; align-items: center; gap: 18px; line-height: 1.1; text-decoration: none; flex-shrink: 0; min-width: 0; }
+.logo { font-size: 34px; font-weight: 900; color: var(--text); text-decoration: none; white-space: nowrap; }
 .logo span { color: var(--accent-2); }
-.tagline { margin-top: 5px; letter-spacing: 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+.tagline { margin-top: 0; letter-spacing: 0; font-size: 18px; font-weight: 800; color: var(--text); white-space: nowrap; }
 .topnav { margin-left: auto; display: flex; align-items: center; gap: 20px; flex-wrap: nowrap; flex-shrink: 0; }
 .nav-link { background: none; border: none; padding: 8px 2px; color: var(--text); font-weight: 600; white-space: nowrap; }
 .nav-link.active { color: var(--accent-2); }
 .nav-name { white-space: nowrap; color: var(--muted); }
 @media (max-width: 480px) {
-  .topbar { padding: 12px 14px; gap: 8px; }
-  .logo { font-size: 22px; }
-  .tagline { font-size: 9px; letter-spacing: 1px; }
+  .topbar { min-height: 82px; padding: 12px 14px; gap: 8px; }
+  .logo-block { gap: 8px; }
+  .logo { font-size: 24px; }
+  .tagline { font-size: 12px; }
   .topnav { gap: 12px; }
   .btn.orange.small { padding: 10px 14px; }
 }
@@ -244,7 +254,21 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .legend { font-size: 13px; color: var(--muted); }
 
 
-.footer { text-align: center; padding: 28px 16px 40px; color: var(--muted); border-top: 1px solid #eef1f3; font-size: 14px; background: #fff; }
+.footer {
+  text-align: center;
+  width: calc(100% - 20px);
+  max-width: 1180px;
+  margin: 0 auto 10px;
+  padding: 28px 26px 40px;
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 30px;
+  font-size: 14px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(245, 249, 251, 0.78) 48%, rgba(255, 255, 255, 0.92) 100%);
+  box-shadow: 0 4px 18px rgba(15, 61, 74, 0.22);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
 .footer p { margin: 8px 0; }
 .footer-links { margin: 10px 0; }
 .footer .linklike { font-size: 14px; }
