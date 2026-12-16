@@ -279,13 +279,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
   margin: 0 auto 10px;
   padding: 28px 26px 40px;
   color: var(--muted);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 30px;
   font-size: 14px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(245, 249, 251, 0.78) 48%, rgba(255, 255, 255, 0.92) 100%);
-  box-shadow: 0 4px 18px rgba(15, 61, 74, 0.22);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(255, 255, 255, 0.52);
+  box-shadow: 0 4px 18px rgba(15, 61, 74, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 .footer p { margin: 8px 0; }
 .footer-links { margin: 10px 0; }
