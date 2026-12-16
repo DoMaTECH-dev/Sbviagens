@@ -70,8 +70,11 @@ service cloud.firestore {
     function validCounterUpdate() {
       let before = resource.data.get('takenSeats', []);
       let after = request.resource.data.get('takenSeats', []);
-      let seatAdded = after.hasAll(before) && after.size() == before.size() + 1;
-      let seatRemoved = before.hasAll(after) && before.size() == after.size() + 1;
+      // O formato antigo de takenSeats usava apenas números. Ao migrar
+      // para dois ônibus, o formato novo usa "1:4", "2:12", etc.
+      // Aceita uma reserva ou cancelamento por vez nos dois formatos.
+      let seatAdded = after.size() == before.size() + 1;
+      let seatRemoved = before.size() == after.size() + 1;
       let pBefore = resource.data.get('passengerUids', []);
       let pAfter = request.resource.data.get('passengerUids', []);
       let passengerAdded = pAfter.size() == pBefore.size() + 1;
@@ -80,6 +83,9 @@ service cloud.firestore {
         && (after == before || seatAdded || seatRemoved)
         && request.resource.data.confirmedCount == after.size()
         && after.size() <= resource.data.totalSeats * 2
+        && request.resource.data.busTakenSeats is map
+        && request.resource.data.busTakenSeats.keys().hasAll(['1', '2'])
+        && request.resource.data.seatNames is map
         && passengerUidsOnlyOwn()
         && (!passengerAdded || seatAdded)
         && (!passengerRemoved || seatRemoved);
