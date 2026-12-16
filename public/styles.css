@@ -131,7 +131,7 @@ img { max-width: 100%; display: block; }
 .topnav .nav-mine { margin-right: auto; }
 .nav-link { background: none; border: none; padding: 8px 2px; color: var(--text); font-weight: 600; white-space: nowrap; }
 .nav-link.active { color: var(--accent-2); }
-.nav-name { position: absolute; left: 50%; bottom: -27px; transform: translateX(-50%); white-space: nowrap; color: var(--muted); z-index: 3; }
+.nav-name { position: absolute; left: 50%; bottom: -58px; transform: translateX(-50%); white-space: nowrap; color: var(--text); z-index: 3; font-weight: 800; }
 #logoutBtn { margin-left: auto; }
 @media (max-width: 480px) {
   .topbar { min-height: 58px; padding: 8px 14px; gap: 8px; }
@@ -140,7 +140,7 @@ img { max-width: 100%; display: block; }
   .tagline { font-size: 11px; }
   .topnav { gap: 8px; }
   .topnav .nav-mine { font-size: 12px; }
-  .nav-name { bottom: -20px; font-size: 10px; }
+  .nav-name { bottom: -48px; font-size: 11px; }
   #logoutBtn { font-size: 12px; }
   .btn.orange.small { padding: 10px 14px; }
 }
