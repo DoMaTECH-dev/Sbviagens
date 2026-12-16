@@ -37,7 +37,6 @@ const SESSION_KEY = "sbviagens_session_v1";
 const ORIGIN = "Santa Cecília";
 const ORIGIN_STATE = "SC";
 const WPP_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>`;
-const CANCEL_ICON = `<span class="cancel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m7 7 10 10M17 7 7 17"/></svg></span>`;
 
 function uid() {
   return "id_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -617,7 +616,7 @@ const Api = {
     }
     const booking = {
       id: uid(), code: bookingCode(), tripId, accountId: s.travelerId, seat,
-      paymentMethod, paymentStatus: "pago",
+      paymentMethod, paymentStatus: "pendente",
       traveler: { name: t.name, cpf: t.cpf, email: t.email || (account && account.email) || "", phone: t.phone || "", birthDate: t.birthDate || "" },
       amountCents: trip.priceCents, cancelled: false, createdAt: new Date().toISOString(),
     };
@@ -644,12 +643,10 @@ const Api = {
   },
   async listBookingsByCpf({ cpf }) {
     if (FIREBASE) {
-      await fbReady();
-      const snap = await fbDb.collection("bookings").where("cpfDigits", "==", digits(cpf)).get();
-      const tripsById = await fbTripsById();
-      const bookings = snap.docs.map((d) => fbPublicBooking(d, tripsById))
-        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-      return { ok: true, bookings };
+      // Sem busca por CPF no modo Firebase: as regras do Firestore só
+      // deixam cada viajante ler as PRÓPRIAS reservas (listMyBookings).
+      // Consultar pelo CPF abriria a reserva de outra pessoa.
+      return { ok: true, bookings: [] };
     }
     const db = loadDb();
     const d = digits(cpf);
@@ -999,7 +996,7 @@ function tripCard(t) {
     : `<span class="badge formando">Formando grupo</span>`;
   const arrive = t.arriveTime ? ` → ${esc(t.arriveTime)}${t.arriveNextDay ? " (+1 dia)" : ""}` : "";
   return `<article class="card trip clickable" data-trip="${t.id}">
-    ${t.imageUrl ? `<img class="trip-photo" src="${t.imageUrl}" alt="Foto de ${esc(t.destination)}">`
+    ${t.imageUrl ? `<img class="trip-photo" src="${esc(t.imageUrl)}" alt="Foto de ${esc(t.destination)}">`
       : `<div class="trip-banner" role="img" aria-label="Foto de ${esc(t.destination)}"><span>${esc(t.destination)}</span></div>`}
     <div class="trip-date">
       <span class="trip-date-day">${fmtWeekdayDate(t.date)}</span>
@@ -1165,14 +1162,14 @@ async function renderTripDetail(tripId) {
   const galleryHtml = photos.length > 1
     ? `<div class="gallery">
         <div class="gallery-stage">
-          <img class="gallery-main" id="galleryMain" src="${photos[0]}" alt="Foto de ${esc(t.destination)}">
+          <img class="gallery-main" id="galleryMain" src="${esc(photos[0])}" alt="Foto de ${esc(t.destination)}">
           <button type="button" class="gallery-arrow prev" id="galleryPrev" aria-label="Foto anterior">‹</button>
           <button type="button" class="gallery-arrow next" id="galleryNext" aria-label="Próxima foto">›</button>
           <span class="gallery-count" id="galleryCount">1 / ${photos.length}</span>
         </div>
       </div>`
     : photos.length === 1
-      ? `<img class="trip-photo large" src="${photos[0]}" alt="Foto de ${esc(t.destination)}">`
+      ? `<img class="trip-photo large" src="${esc(photos[0])}" alt="Foto de ${esc(t.destination)}">`
       : `<div class="trip-banner large" role="img" aria-label="Foto de ${esc(t.destination)}"><span>${esc(t.destination)}</span></div>`;
   app.innerHTML = `
     <button type="button" class="btn back" data-go="home"><span class="back-arrow" aria-hidden="true">←</span> Voltar para as viagens</button>
@@ -1678,13 +1675,13 @@ async function renderMyTrips() {
       <article class="card">
         <div class="route">${esc(b.trip ? b.trip.destination : "")} — ${b.trip ? fmtDate(b.trip.date) : ""}</div>
         <p>Código da passagem: <strong>${esc(b.code)}</strong> · Assento ${b.seat} · ${b.paymentMethod === "pix" ? "Pix" : "Cartão"}</p>
-        <p><span class="badge ${b.paymentStatus}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span>
+        <p><span class="badge ${b.paymentStatus === "pago" ? "pago" : "pendente"}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span>
         ${b.cancelled ? `<span class="badge cancelada">Cancelada</span>` : ""}</p>
         ${b.trip ? `<div class="progress"><div style="width:${b.trip.progress}%"></div></div>
         <p class="small">${b.trip.confirmedPeople} de ${b.trip.minPeople} confirmados · ${b.trip.groupStatus === "confirmada" ? "viagem confirmada!" : "faltam " + b.trip.peopleNeeded + " pessoas"}</p>` : ""}
         <p class="price">${money(b.amountCents)}</p>
         <div class="live-track-slot" data-booking="${esc(b.id)}"></div>
-        ${!b.cancelled ? `<div class="booking-actions">${b.trip && b.trip.whatsappGroupUrl ? `<a class="btn wpp-group" href="${esc(b.trip.whatsappGroupUrl)}" target="_blank" rel="noopener">${WPP_ICON}Grupo do WhatsApp</a>` : ""}<button type="button" class="btn danger" data-cancel="${esc(b.code)}">${CANCEL_ICON}Cancelar reserva</button></div>` : ""}
+        ${!b.cancelled ? `<div class="booking-actions">${b.trip && /^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(b.trip.whatsappGroupUrl || "") ? `<a class="btn wpp-group" href="${esc(b.trip.whatsappGroupUrl)}" target="_blank" rel="noopener">${WPP_ICON}Grupo do WhatsApp</a>` : ""}<button type="button" class="btn danger" data-cancel="${esc(b.code)}">Cancelar reserva</button></div>` : ""}
       </article>`).join("")}
     <button type="button" class="btn secondary" data-go="home">Ver viagens</button>`;
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
