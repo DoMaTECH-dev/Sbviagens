@@ -580,6 +580,9 @@ const Api = {
     return { ok: true, takenSeats: taken, seatNames };
   },
   async createBooking({ token: tok, tripId, busNumber: requestedBusNumber, seat, paymentMethod, traveler }) {
+    /* Normaliza o ônibus escolhido UMA vez, fora da transação: o valor
+       precisa continuar acessível depois dela para montar a resposta. */
+    const busNumber = Number(requestedBusNumber) === 2 ? 2 : 1;
     if (FIREBASE) {
       await fbReady();
       const uid = fbUid();
@@ -609,7 +612,6 @@ const Api = {
         trip = fbTripFromDoc(tripSnap);
         if (trip.cancelled) throw new Error("Viagem não encontrada.");
         seat = Number(seat);
-        const busNumber = Number(requestedBusNumber) === 2 ? 2 : 1;
         if (!seat || seat < 1 || seat > trip.totalSeats) throw new Error("Escolha um assento válido.");
         const busTakenSeats = {
           "1": Array.isArray(trip.busTakenSeats["1"]) ? trip.busTakenSeats["1"].map(Number).filter((n) => n > 0) : [],
@@ -668,7 +670,6 @@ const Api = {
     const trip = db.trips.find((t) => t.id === tripId && !t.cancelled);
     if (!trip) throw new Error("Viagem não encontrada.");
     seat = Number(seat);
-    const busNumber = Number(requestedBusNumber) === 2 ? 2 : 1;
     if (!seat || seat < 1 || seat > trip.totalSeats) throw new Error("Escolha um assento válido.");
     if (db.bookings.some((b) => b.tripId === tripId && (Number(b.busNumber) || 1) === busNumber && (Number(b.seatNumber) || Number(b.seat)) === seat && !b.cancelled)) throw new Error("Esse assento já está ocupado.");
     if (paymentMethod !== "pix") throw new Error("O pagamento é por Pix.");
@@ -1665,9 +1666,9 @@ async function renderBooking(tripId) {
   app.innerHTML = `
     <button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para a viagem</button>
     <h1>Reservar: ${esc(t.origin)} → ${esc(t.destination)}</h1>
-    <p class="muted">${fmtDate(t.date)} · ${esc(t.departTime)} · ${t.priceCents > 0 ? money(t.priceCents) : "Preço a definir"}</p>
     ${t.description ? `<h2>Como vai ser a viagem</h2><p>${esc(t.description).replace(/\n/g, "<br>")}</p>` : ""}
     <div id="bookMsg"></div>
+    <p class="muted">${fmtDate(t.date)} · ${esc(t.departTime)} · ${t.priceCents > 0 ? money(t.priceCents) : "Preço a definir"}</p>
     <form id="bookForm">
       <h2>Escolha seu assento</h2>
       <div class="seatmaps">${busMaps.join("")}</div>
