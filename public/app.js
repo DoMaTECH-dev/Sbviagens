@@ -245,7 +245,9 @@ function setSession(s) { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
 /* Derivados de uma viagem a partir das reservas confirmadas (não canceladas). */
 function statsFromCount(trip, confirmedPeople) {
   const peopleNeeded = Math.max(0, trip.minPeople - confirmedPeople);
-  const seatsLeft = Math.max(0, trip.totalSeats - confirmedPeople);
+  /* A viagem tem 2 ônibus; cada ônibus tem trip.totalSeats lugares. */
+  const busCount = Math.max(1, Number(trip.totalBuses) || 2);
+  const seatsLeft = Math.max(0, (Number(trip.totalSeats) || 0) * busCount - confirmedPeople);
   const groupStatus = confirmedPeople >= trip.minPeople ? "confirmada" : "formando";
   const progress = trip.minPeople > 0 ? Math.min(100, Math.round((confirmedPeople / trip.minPeople) * 100)) : 100;
   return { confirmedPeople, peopleNeeded, seatsLeft, groupStatus, progress };
@@ -814,6 +816,7 @@ function validateTripInput(input, isNew) {
   t.busClass = String(t.busClass || "Executivo").trim().slice(0, 30) || "Executivo";
   t.totalSeats = Number(t.totalSeats);
   if (!t.totalSeats || t.totalSeats < 10 || t.totalSeats > 60) throw new Error("O ônibus precisa ter de 10 a 60 assentos.");
+  t.totalBuses = Math.max(1, Number(t.totalBuses) || 2);
   t.minPeople = Number(t.minPeople);
   if (!t.minPeople || t.minPeople < 1 || t.minPeople > 60) throw new Error("O mínimo de pessoas precisa ser de 1 a 60.");
   t.description = String(t.description || "").slice(0, 2000);
@@ -1278,7 +1281,7 @@ async function renderTripDetail(tripId) {
       <div class="trip-card">
         <h2>A viagem</h2>
         <p>Duração ${fmtDuration(t.durationMinutes)}</p>
-        <p>${esc(t.busClass)} · ${t.totalSeats} assentos</p>
+        <p>${esc(t.busClass)} · ${t.totalSeats} lugares por ônibus</p>
       </div>
       <div class="trip-card">
         <h2>Grupo</h2>
@@ -1631,6 +1634,85 @@ function renderAuth(mode, msg) {
   });
 }
 
+/* ------------------------------ bonequinhos dos assentos ------------------------------ */
+/* Bonequinhos 3D (masculino/feminino) e nome em relevo nos assentos ocupados.
+   O sexo é deduzido pelo primeiro nome: lista de nomes conhecidos e, para
+   nomes fora da lista, terminação em "a" = feminino. */
+const SEAT_AVATAR_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <radialGradient id="seatSkin" cx="38%" cy="30%" r="75%">
+    <stop offset="0%" stop-color="#ffe0c2"/><stop offset="55%" stop-color="#f0b98d"/><stop offset="100%" stop-color="#c98455"/>
+  </radialGradient>
+  <linearGradient id="seatHairM" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#6b4a2b"/><stop offset="100%" stop-color="#2d1a0c"/>
+  </linearGradient>
+  <linearGradient id="seatHairF" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#5a3420"/><stop offset="100%" stop-color="#24120a"/>
+  </linearGradient>
+  <linearGradient id="seatShirtM" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#5aa7e8"/><stop offset="100%" stop-color="#1c5fa8"/>
+  </linearGradient>
+  <linearGradient id="seatShirtF" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#ff9fc0"/><stop offset="100%" stop-color="#c2457a"/>
+  </linearGradient>
+</defs></svg>`;
+const SEAT_MALE_NAMES = new Set((
+  "joao jose antonio carlos paulo pedro lucas luiz luis marcos gabriel rafael daniel marcelo bruno eduardo felipe fabio rodrigo manoel manuel mateus matheus miguel artur arthur gustavo guilherme leonardo henrique murilo otavio sergio thiago tiago andre fernando ricardo roberto alberto alfredo almir alvaro anderson augusto benjamin bernardo caio caua cesar claudio cristiano david diego diogo domingos donizete edson elias emanuel enzo eric erick estevao evandro everton ezequiel francisco geraldo gilberto giovane giovanni goncalo heitor hugo igor isaac israel ivan jair jeferson jefferson jeronimo joaquim jonas jorge juan juliano julio leandro levi lorenzo lourenco luciano mario martin mauricio mauro nelson nicolas nicolau noah oscar osvaldo oswaldo patrick renan renato robson roger rogerio ronaldo ruan rubens salomao samuel sebastiao silvio simao tadeu theo tomas valdir valter vanderlei vicente vitor victor wagner walter wellington wesley william yuri zeca abner ademir adriano agnaldo airton alan alessandro alex alexandre alexsandro allan amauri andrei angelo anisio apolo ariel arnaldo assis batista breno brian camilo cassio celso charles christian clovis cornelio cosme dagoberto dalton danilo dante davi denis denisson dionisio dirceu djalma douglas edgar edmundo ednaldo elton elvis emerson eneas enrico erivelton ernesto euclides eugenio eusebio fausto feliciano felippe filipe flavio franco frederico gaetano gastao genivaldo george germano gerson gil gilmar gilson glauber glauco"
+).split(/\s+/));
+const SEAT_FEMALE_NAMES = new Set((
+  "maria ana francisca antonia adriana juliana marcia fernanda patricia aline camila amanda bruna jessica leticia julia luciana vanessa mariana gabriela larissa beatriz bianca carolina cristina daniela debora denise elaine eliane estela fabiana fatima flavia gabrielly giulia giovana helena heloisa ingrid isabel isabela isabella isadora joana joice joyce karen karina kelly lais laura leila lidia lorena luana lucia luiza luisa maite manuela marta michele michelle milena monica natalia nathalia nicole paula priscila rafaela raquel rebeca rebecca renata rita roberta rosana roseli sabrina samara sandra sara sarah silvia simone sofia sonia stefany stephanie sueli susana tatiana tania thais vera veronica vitoria viviane yasmin yara zelia adrieli alessandra alexandra alice alicia amelia andrea angela angelica antonela aparecida ariana aurora barbara benedita bernadete betina brenda carla carlota carmem carmen cassia cecilia celia clara clarice claudia cleide clementina consuelo creusa cristiane daiana daiane dalva damiana daniele danielli dayane deise delia dilma dina dolores dora doris dulce edna eduarda elena elen eliana elisa elisabete elizabete elizabeth ellen eloisa elza emilia enilda erica erika ermelinda ester esther eunice eva evelyn fabiola fanny filomena flor florinda gabriella genoveva geovana gilda gladys gloria grace graciela greice greta guilhermina gisele gisela gislaine gorete helga helia iara ida ieda ilma ines irene iris ivete ivone jacinta jacqueline jade janaina jandira jaqueline jennifer joelma jordana josefa josiane joselita jucara judite judith kassia katia keila leandra leda leia leonor lia liana lilian linda lisa livia louise lourdes lucimara luciene lucileide lucineia luzia madalena magali magda maiara maira malvina mara marcela marcelina margarete margarida marilia marina marisa marise marlene marli marluce marly maura maya mayara meire mel melina micaela mikaela mila mirela miriam mirian moema nadia naiara nair nara natali natasha neide neusa nilda nina noemi noemia nora norma odete olga olivia onelia paloma pamela paola paulina penha perla petra pilar poliana rafaella raimunda regiane regina rejane romilda rosa rosalia rosangela rose roseane rosemeire rosilene rosmari roxana rubia ruth sabina samanta samantha selma sheila shirley sidneia silvana solange sophia stella suellen suzana tais talita tamara tamires tatiane telma teresa tereza thalita thelma tina tonia valdirene valentina valeria vanda vanderleia vania vanusa veridiana vicky vilma vivian wanda wania wilma xenia yolanda yone zaira zara zeila zeni zilda zita zoe"
+).split(/\s+/));
+function seatNormalizeName(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+function guessSeatGender(fullName) {
+  const first = seatNormalizeName(String(fullName || "").trim().split(/\s+/)[0]);
+  if (!first) return "m";
+  if (SEAT_MALE_NAMES.has(first)) return "m";
+  if (SEAT_FEMALE_NAMES.has(first)) return "f";
+  return first.endsWith("a") ? "f" : "m";
+}
+function seatDisplayName(fullName) {
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "";
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+}
+function seatAvatarSvg(gender) {
+  if (gender === "f") {
+    return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+      <ellipse cx="20" cy="38" rx="13" ry="2.4" fill="#0f3d4a" opacity=".18"/>
+      <path d="M10.5 16c0-7 4-11.5 9.5-11.5S29.5 9 29.5 16v11.5c0 2.2-1.6 3.8-3.6 3.8H26V19H14v12.3h-.4c-2 0-3.1-1.6-3.1-3.8z" fill="url(#seatHairF)"/>
+      <path d="M5.5 40c.8-8.2 6.6-12.6 14.5-12.6S33.7 31.8 34.5 40z" fill="url(#seatShirtF)"/>
+      <path d="M15 29.5c1.5 2.2 8.5 2.2 10 0" stroke="#fff" stroke-opacity=".4" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M16.8 23.5h6.4v6.2c0 2-1.4 3.4-3.2 3.4s-3.2-1.4-3.2-3.4z" fill="#e0a273"/>
+      <circle cx="20" cy="15.8" r="8.3" fill="url(#seatSkin)"/>
+      <circle cx="11.9" cy="16.4" r="1.7" fill="#eab183"/>
+      <circle cx="28.1" cy="16.4" r="1.7" fill="#eab183"/>
+      <circle cx="11.9" cy="18.7" r=".8" fill="#f2c94c"/>
+      <circle cx="28.1" cy="18.7" r=".8" fill="#f2c94c"/>
+      <path d="M11.8 15.6c-.3-6 3.5-9.6 8.2-9.6s8.5 3.6 8.2 9.6c-.9-2.6-2.5-4.2-4.4-4.8-1.7 1.5-6 1.6-8 .3-1.7.7-3.2 2.2-4 4.5z" fill="url(#seatHairF)"/>
+      <ellipse cx="15.6" cy="13.9" rx="2.4" ry="1.3" fill="#fff" opacity=".22"/>
+      <circle cx="16.9" cy="16.6" r="1.05" fill="#26201b"/>
+      <circle cx="23.1" cy="16.6" r="1.05" fill="#26201b"/>
+      <path d="M17.4 20.1c1.6 1.3 3.6 1.3 5.2 0" stroke="#a5623a" stroke-width="1" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+    <ellipse cx="20" cy="38" rx="13" ry="2.4" fill="#0f3d4a" opacity=".18"/>
+    <path d="M5.5 40c.8-8.2 6.6-12.6 14.5-12.6S33.7 31.8 34.5 40z" fill="url(#seatShirtM)"/>
+    <path d="M15 29.5c1.5 2.2 8.5 2.2 10 0" stroke="#fff" stroke-opacity=".35" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M16.8 23.5h6.4v6.2c0 2-1.4 3.4-3.2 3.4s-3.2-1.4-3.2-3.4z" fill="#e0a273"/>
+    <circle cx="20" cy="15.8" r="8.3" fill="url(#seatSkin)"/>
+    <circle cx="11.9" cy="16.4" r="1.7" fill="#eab183"/>
+    <circle cx="28.1" cy="16.4" r="1.7" fill="#eab183"/>
+    <path d="M11.8 15.6c-.3-6 3.5-9.6 8.2-9.6s8.5 3.6 8.2 9.6c-.9-2.4-2.4-3.9-4.2-4.5-1.9 1.3-5.9 1.3-7.8 0-1.9.6-3.5 2.1-4.4 4.5z" fill="url(#seatHairM)"/>
+    <ellipse cx="15.6" cy="13.9" rx="2.4" ry="1.3" fill="#fff" opacity=".28"/>
+    <circle cx="16.9" cy="16.6" r="1.05" fill="#26201b"/>
+    <circle cx="23.1" cy="16.6" r="1.05" fill="#26201b"/>
+    <path d="M17.4 20.1c1.6 1.3 3.6 1.3 5.2 0" stroke="#a5623a" stroke-width="1" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
 /* ------------------------------ reserva ------------------------------ */
 async function renderBooking(tripId) {
   const { trips } = await Api.listTrips();
@@ -1641,24 +1723,27 @@ async function renderBooking(tripId) {
   const seatNames = seatNamesResponse || {};
   const me = meAccount || {};
   let payMethod = "pix";
+  /* Cada ônibus tem o mesmo mapa completo (46 lugares no total, 12 fileiras). */
+  const seatsPerBus = Math.max(1, Number(t.totalSeats) || 46);
   const busMaps = [];
   for (let busNumber = 1; busNumber <= 2; busNumber++) {
     const seatGrid = [];
-    for (let row = 0; row < Math.ceil(t.totalSeats / 4); row++) {
+    for (let row = 0; row < Math.ceil(seatsPerBus / 4); row++) {
       for (let col = 0; col < 4; col++) {
         const seat = row * 4 + col + 1;
-        if (seat > t.totalSeats) break;
         if (col === 2) seatGrid.push(`<span class="seat aisle" aria-hidden="true"></span>`);
+        if (seat > seatsPerBus) break;
         const key = seatKey(busNumber, seat);
         const occupied = taken.has(key) || (taken.has(seat) && busNumber === 1);
         const passengerName = seatNames[key] || "";
+        const gender = passengerName ? guessSeatGender(passengerName) : "";
         const occupiedLabel = passengerName
-          ? `<span class="seat-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4.5 20c.7-4.2 3.2-6.2 7.5-6.2s6.8 2 7.5 6.2"/></svg></span><span class="seat-name">${esc(passengerName)}</span>`
+          ? `<span class="seat-avatar ${gender}" aria-hidden="true">${seatAvatarSvg(gender)}</span><span class="seat-name">${esc(seatDisplayName(passengerName))}</span>`
           : "";
-        seatGrid.push(`<button type="button" class="seat ${occupied ? "taken" : ""}" data-seat="${seat}" data-bus="${busNumber}" ${occupied ? "disabled" : ""}><span class="seat-number">${seat}</span>${occupiedLabel}</button>`);
+        seatGrid.push(`<button type="button" class="seat ${occupied ? "taken" : ""}" data-seat="${seat}" data-bus="${busNumber}" ${occupied ? "disabled" : ""}${passengerName ? ` title="${esc(passengerName)}"` : ""}><span class="seat-number">${seat}</span>${occupiedLabel}</button>`);
       }
     }
-    busMaps.push(`<section class="bus-seat-section"><h3>Ônibus ${busNumber}</h3><div class="seatmap">${seatGrid.join("")}</div></section>`);
+    busMaps.push(`<section class="bus-seat-section" aria-label="Ônibus ${busNumber}"><h3><span>Ônibus ${busNumber}</span><span class="bus-count">${seatsPerBus} lugares</span></h3><div class="seatmap">${seatGrid.join("")}</div></section>`);
   }
   app.innerHTML = `
     <button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para a viagem</button>
@@ -1667,9 +1752,10 @@ async function renderBooking(tripId) {
     <div id="bookMsg"></div>
     <p class="muted">${fmtDate(t.date)} · ${esc(t.departTime)} · ${t.priceCents > 0 ? money(t.priceCents) : "Preço a definir"}</p>
     <form id="bookForm">
+      ${SEAT_AVATAR_DEFS}
       <h2>Escolha seu assento</h2>
       <div class="seatmaps">${busMaps.join("")}</div>
-      <p class="legend">Cinza riscado = ocupado. Toque num assento livre para escolher. <span id="seatChosen">Nenhum assento escolhido.</span></p>
+      <p class="legend">Assento escuro = livre. Assento claro com bonequinho = ocupado. Laranja = o seu assento. <span id="seatChosen">Nenhum assento escolhido.</span></p>
       <h2>Seus dados</h2>
       <label for="bName">Nome completo</label>
       <input id="bName" required value="${esc(me.name || "")}">
