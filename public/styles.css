@@ -546,3 +546,7 @@ td, th { overflow-wrap: anywhere; }
 @keyframes beam{from{opacity:.3}to{opacity:.55}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 @media (prefers-reduced-motion: reduce) { .cartoon-bus .chassis, .cartoon-bus .sway, .cartoon-bus .wheel, .cartoon-bus .body, .cartoon-bus .head, .cartoon-bus .headp, .cartoon-bus .arm, .cartoon-bus .fore, .cartoon-bus .hand, .cartoon-bus .fing, .cartoon-bus .lid, .cartoon-bus .pupil, .cartoon-bus .shine, .cartoon-bus .puff, .cartoon-bus .beam { animation: none !important; } }
+
+.reserve-bus{position:relative;overflow:visible}
+.reserve-bus-icon{position:absolute;left:-8px;top:50%;transform:translateY(-50%);font-size:22px;transition:left .65s ease;pointer-events:none}
+.reserve-bus.bus-running .reserve-bus-icon{left:calc(100% - 16px)}
