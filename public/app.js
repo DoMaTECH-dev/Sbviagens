@@ -1078,6 +1078,7 @@ async function render() {
     else if (route.name === "auth") renderAuth(route.mode || "login", route.msg);
     else if (route.name === "booking") await renderBooking(route.tripId);
     else if (route.name === "mine") await renderMyTrips();
+    else if (route.name === "seats") await renderTripSeats(route.tripId, route.bookingCode);
     else if (route.name === "traveler") await renderTravelerArea();
     else if (route.name === "legal") renderLegal(route.doc || "privacy");
     else await renderHome();
@@ -1634,22 +1635,15 @@ function renderAuth(mode, msg) {
 }
 
 /* ------------------------------ reserva ------------------------------ */
-async function renderBooking(tripId) {
-  const { trips } = await Api.listTrips();
-  const t = trips.find((x) => x.id === tripId);
-  if (!t) return go({ name: "home" });
-  const { takenSeats, seatNames: seatNamesResponse } = await Api.getTripSeats({ tripId });
+function seatMapsHtml(trip, takenSeats, seatNames, readOnly, highlightedSeat) {
   const taken = new Set(takenSeats);
-  const seatNames = seatNamesResponse || {};
-  const me = meAccount || {};
-  let payMethod = "pix";
   const busMaps = [];
   for (let busNumber = 1; busNumber <= 2; busNumber++) {
     const seatGrid = [];
-    for (let row = 0; row < Math.ceil(t.totalSeats / 4); row++) {
+    for (let row = 0; row < Math.ceil(trip.totalSeats / 4); row++) {
       for (let col = 0; col < 4; col++) {
         const seat = row * 4 + col + 1;
-        if (seat > t.totalSeats) break;
+        if (seat > trip.totalSeats) break;
         if (col === 2) seatGrid.push(`<span class="seat aisle" aria-hidden="true"></span>`);
         const key = seatKey(busNumber, seat);
         const occupied = taken.has(key) || (taken.has(seat) && busNumber === 1);
@@ -1657,11 +1651,28 @@ async function renderBooking(tripId) {
         const occupiedLabel = passengerName
           ? `<span class="seat-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4.5 20c.7-4.2 3.2-6.2 7.5-6.2s6.8 2 7.5 6.2"/></svg></span><span class="seat-name">${esc(passengerName)}</span>`
           : "";
-        seatGrid.push(`<button type="button" class="seat ${occupied ? "taken" : ""}" data-seat="${seat}" data-bus="${busNumber}" ${occupied ? "disabled" : ""}><span class="seat-number">${seat}</span>${occupiedLabel}</button>`);
+        const selected = highlightedSeat && highlightedSeat.busNumber === busNumber && highlightedSeat.seatNumber === seat;
+        if (readOnly) {
+          const label = `Ônibus ${busNumber}, assento ${seat}, ${occupied ? `ocupado${passengerName ? ` por ${passengerName}` : ""}` : "livre"}`;
+          seatGrid.push(`<div class="seat ${occupied ? "taken" : ""} ${selected ? "selected" : ""}" role="img" aria-label="${esc(label)}"><span class="seat-number">${seat}</span>${occupiedLabel}</div>`);
+        } else {
+          seatGrid.push(`<button type="button" class="seat ${occupied ? "taken" : ""}" data-seat="${seat}" data-bus="${busNumber}" ${occupied ? "disabled" : ""}><span class="seat-number">${seat}</span>${occupiedLabel}</button>`);
+        }
       }
     }
     busMaps.push(`<section class="bus-seat-section"><h3>Ônibus ${busNumber}</h3><div class="seatmap">${seatGrid.join("")}</div></section>`);
   }
+  return busMaps.join("");
+}
+
+async function renderBooking(tripId) {
+  const { trips } = await Api.listTrips();
+  const t = trips.find((x) => x.id === tripId);
+  if (!t) return go({ name: "home" });
+  const { takenSeats, seatNames: seatNamesResponse } = await Api.getTripSeats({ tripId });
+  const seatNames = seatNamesResponse || {};
+  const me = meAccount || {};
+  let payMethod = "pix";
   app.innerHTML = `
     <button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para a viagem</button>
     <h1>Reservar: ${esc(t.origin)} → ${esc(t.destination)}</h1>
@@ -1670,7 +1681,7 @@ async function renderBooking(tripId) {
     <div id="bookMsg"></div>
     <form id="bookForm">
       <h2>Escolha seu assento</h2>
-      <div class="seatmaps">${busMaps.join("")}</div>
+      <div class="seatmaps">${seatMapsHtml(t, takenSeats, seatNames, false)}</div>
       <p class="legend">Cinza riscado = ocupado. Toque num assento livre para escolher. <span id="seatChosen">Nenhum assento escolhido.</span></p>
       <h2>Seus dados</h2>
       <label for="bName">Nome completo</label>
@@ -1764,6 +1775,43 @@ async function renderBooking(tripId) {
   });
 }
 
+async function renderTripSeats(tripId, bookingCodeValue) {
+  if (!meAccount) return go({ name: "auth", mode: "login", msg: "Faça login para ver os passageiros e assentos." });
+  const s = getSession();
+  const { bookings } = await Api.listMyBookings({ token: s.travelerToken });
+  const cpfBookings = bookings.length ? [] : (await Api.listBookingsByCpf({ cpf: meAccount.cpf }).catch(() => ({ bookings: [] }))).bookings;
+  const ownBooking = (bookings.length ? bookings : cpfBookings).find((b) => b.tripId === tripId && b.code === bookingCodeValue);
+  if (!ownBooking) {
+    app.innerHTML = `<button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para minhas viagens</button>
+      <h1>Passageiros e assentos</h1>${alertHtml("Não foi encontrada uma reserva sua para esta viagem.")}`;
+    app.querySelector("[data-back]").addEventListener("click", () => go({ name: "mine" }));
+    return;
+  }
+  const { trips } = await Api.listTrips();
+  const trip = trips.find((item) => item.id === tripId);
+  if (!trip) {
+    app.innerHTML = `<button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para minhas viagens</button>
+      <h1>Passageiros e assentos</h1>${alertHtml("Esta viagem não está mais disponível.")}`;
+    app.querySelector("[data-back]").addEventListener("click", () => go({ name: "mine" }));
+    return;
+  }
+  const { takenSeats, seatNames } = await Api.getTripSeats({ tripId });
+  const highlightedSeat = ownBooking.cancelled
+    ? null
+    : { busNumber: ownBooking.busNumber || 1, seatNumber: ownBooking.seatNumber || ownBooking.seat };
+  app.innerHTML = `
+    <button type="button" class="btn back" data-back><span class="back-arrow" aria-hidden="true">←</span> Voltar para minhas viagens</button>
+    <h1>Passageiros e assentos</h1>
+    <p class="muted">${esc(trip.origin)} → ${esc(trip.destination)} · ${fmtDate(trip.date)} · ${esc(trip.departTime)}</p>
+    <div class="card seat-view-booking">
+      <strong>Sua reserva:</strong> Ônibus ${ownBooking.busNumber || 1}, assento ${ownBooking.seatNumber || ownBooking.seat}
+      ${ownBooking.cancelled ? `<span class="badge cancelada">Cancelada</span>` : ""}
+    </div>
+    <div class="seatmaps">${seatMapsHtml(trip, takenSeats, seatNames || {}, true, highlightedSeat)}</div>
+    <p class="legend">Assentos verdes estão livres; assentos cinza estão ocupados. O nome aparece nos assentos ocupados.</p>`;
+  app.querySelector("[data-back]").addEventListener("click", () => go({ name: "mine" }));
+}
+
 async function renderMyTrips() {
   if (!meAccount) return go({ name: "auth", mode: "login", msg: "Faça login para ver suas viagens." });
   const s = getSession();
@@ -1780,7 +1828,10 @@ async function renderMyTrips() {
     <div id="mineMsg"></div>
     ${all.length === 0 ? `<div class="card"><p>Você ainda não tem reservas. Escolha uma viagem na página inicial.</p></div>` : all.map((b) => `
       <article class="card">
-        <div class="route">${esc(b.trip ? b.trip.destination : "")} — ${b.trip ? fmtDate(b.trip.date) : ""}</div>
+        <div class="booking-card-heading">
+          <div class="route">${esc(b.trip ? b.trip.destination : "")} — ${b.trip ? fmtDate(b.trip.date) : ""}</div>
+          <button type="button" class="btn secondary booking-seat-link" data-seat-trip="${esc(b.tripId)}" data-seat-booking="${esc(b.code)}">Passageiros e assentos</button>
+        </div>
         <p>Código da passagem: <strong>${esc(b.code)}</strong> · Ônibus ${b.busNumber || 1} · Assento ${b.seatNumber || b.seat} · ${b.paymentMethod === "pix" ? "Pix" : "Cartão"}</p>
         <p><span class="badge ${b.paymentStatus === "pago" ? "pago" : "pendente"}">${b.paymentStatus === "pago" ? "Pago" : "Pendente"}</span>
         ${b.cancelled ? `<span class="badge cancelada">Cancelada</span>` : ""}</p>
@@ -1792,6 +1843,9 @@ async function renderMyTrips() {
       </article>`).join("")}
     <button type="button" class="btn secondary" data-go="home">Ver viagens</button>`;
   app.querySelector("[data-go]").addEventListener("click", () => go({ name: "home" }));
+  app.querySelectorAll("[data-seat-trip]").forEach((btn) => btn.addEventListener("click", () => {
+    go({ name: "seats", tripId: btn.dataset.seatTrip, bookingCode: btn.dataset.seatBooking });
+  }));
   // Ônibus ao vivo em cada reserva (só quem tem a reserva vê o mapa).
   app.querySelectorAll(".live-track-slot").forEach((slotEl) => {
     const b = all.find((x) => x.id === slotEl.dataset.booking);

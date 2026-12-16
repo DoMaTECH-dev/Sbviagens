@@ -175,6 +175,10 @@ p { color: #33475b; }
 .booking-actions .cancel-icon svg { width: 15px; height: 15px; display: block; }
 .booking-actions .btn:active { transform: scale(0.985); }
 .booking-actions .btn:focus-visible { outline: 3px solid rgba(10, 138, 116, 0.35); outline-offset: 2px; }
+.booking-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.booking-seat-link { flex: 0 0 auto; margin: 0; }
+.seat-view-booking { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.seat-view-booking .badge { margin-left: 6px; }
 .btn:active { transform: translateY(0); }
 .btn:focus-visible, .linklike:focus-visible { outline: none; }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -273,6 +277,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .seatmaps .seatmap { width: 100%; }
 @media (max-width: 760px) {
   .seatmaps { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .booking-card-heading { flex-direction: column; }
+  .booking-seat-link { width: 100%; }
 }
 /* Assentos: livres em verde-escuro sólido com número branco em negrito;
    selecionado em laranja forte; ocupado em cinza riscado. Nada de assento
