@@ -1055,10 +1055,14 @@ function renderNav() {
     : "Olá";
   nav.innerHTML = meAccount
     ? `<button type="button" class="nav-link nav-mine" data-go="mine">Minhas viagens</button>
-      <span class="small nav-name">${esc(passengerDisplayName)}</span>
       <button type="button" class="nav-link" id="logoutBtn">Sair</button>`
     : `<button type="button" class="nav-link ${route.name === "auth" ? "active" : ""}" data-go="auth">Entrar</button>
       <button type="button" class="btn orange small" id="createAccountBtn" style="margin:0">Criar conta</button>`;
+  const greeting = $("#userGreeting");
+  if (greeting) {
+    greeting.hidden = !meAccount;
+    greeting.textContent = meAccount ? passengerDisplayName : "";
+  }
   nav.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go({ name: b.dataset.go })));
   const ca = $("#createAccountBtn");
   if (ca) ca.addEventListener("click", () => go({ name: "auth", mode: "register" }));
