@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SB Turismo — Viagens únicas em grupo</title>
 <meta name="description" content="SB Turismo — viagens únicas de ônibus saindo de Santa Cecília (SC), em datas específicas, que acontecem quando o grupo fecha.">
-<link rel="stylesheet" href="styles.css?v=20261216j">
+<link rel="stylesheet" href="styles.css?v=20261216k">
 <!-- Leaflet (mapa do rastreio ao vivo) + OpenStreetMap: CDN grátis, sem chave. -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
@@ -21,14 +21,19 @@
   <img src="images/mosaic/beto-carrero.jpg" alt="" loading="lazy"><img src="images/mosaic/ouro-preto.jpg" alt="" loading="lazy"><img src="images/mosaic/curitiba.jpg" alt="" loading="lazy"><img src="images/mosaic/paraty.jpg" alt="" loading="lazy"><img src="images/mosaic/campos-do-jordao.jpg" alt="" loading="lazy"><img src="images/mosaic/porto-de-galinhas.jpg" alt="" loading="lazy">
 </div>
 <header class="topbar">
-  <a class="logo-block" href="#" id="logoHome" aria-label="SB Turismo - página inicial"><span class="logo">SB <span>Turismo</span></span></a>
+  <a class="logo-block" href="#" id="logoHome" aria-label="SB Turismo - página inicial"><span class="logo">SB <span>Turismo</span></span><span class="tagline">Viagens em grupo</span></a>
   <nav class="topnav" id="topNav"></nav>
 </header>
-<p class="user-greeting" id="userGreeting" hidden></p>
 
 <main id="app" class="container" aria-live="polite"></main>
 
 <footer class="footer">
+  <p class="footer-social">
+    <span>Visite a nossa página</span>
+    <a href="https://www.facebook.com/sandra.alexandre.1422" target="_blank" rel="noopener" aria-label="Facebook da SB Turismo" title="Facebook da SB Turismo"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8V11H8v3h2.5v7h3z"/></svg></a>
+    <a href="https://www.instagram.com/sandrabelli2026/" target="_blank" rel="noopener" aria-label="Instagram da SB Turismo" title="Instagram da SB Turismo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
+  </p>
+  <p class="footer-copy">Copyright 2026 Todos os direitos reservados<br><strong>Desenvolvido por <a class="wa-link" href="https://wa.me/5549991001798" target="_blank" rel="noopener">DoMa TECH</a></strong></p>
   <p class="footer-legal">
     <button type="button" class="linklike" id="footerPrivacyBtn">Política de Privacidade</button>
     <span aria-hidden="true">|</span>
@@ -36,12 +41,6 @@
     <span aria-hidden="true">|</span>
     <button type="button" class="linklike" id="footerLgpdBtn">Perguntas Frequentes – LGPD</button>
   </p>
-  <p class="footer-social">
-    <span>Visite a nossa página</span>
-    <a href="https://www.facebook.com/sandra.alexandre.1422" target="_blank" rel="noopener" aria-label="Facebook da SB Turismo" title="Facebook da SB Turismo"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8V11H8v3h2.5v7h3z"/></svg></a>
-    <a href="https://www.instagram.com/sandrabelli2026/" target="_blank" rel="noopener" aria-label="Instagram da SB Turismo" title="Instagram da SB Turismo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
-  </p>
-  <p class="footer-copy">Copyright 2026 Todos os direitos reservados<br><strong>Desenvolvido por <a class="wa-link" href="https://wa.me/5549991001798" target="_blank" rel="noopener">DoMa TECH</a></strong></p>
 </footer>
 
 <script src="firebase-config.js"></script>
@@ -54,6 +53,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="qrcode.min.js?v=20261209a"></script>
-<script src="app.js?v=20261216j"></script>
+<script src="app.js?v=20261216k"></script>
 </body>
 </html>
