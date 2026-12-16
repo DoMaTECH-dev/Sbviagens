@@ -22,6 +22,10 @@ rules_version = '2';
 //   escreve; só a dona e os viajantes com reserva nessa viagem leem.
 //   Quem tem reserva é a lista passengerUids do documento da viagem
 //   (preenchida ao reservar, removida ao cancelar).
+// - trips/{tripId}/private/whatsapp: o link do grupo de WhatsApp da
+//   viagem, FORA do documento público. Só a dona escreve; só a dona e
+//   os viajantes com reserva nessa viagem leem. Visitante e conta sem
+//   reserva não veem o link.
 // - Qualquer outra coleção: negado (regra final deste arquivo).
 
 service cloud.firestore {
@@ -164,6 +168,21 @@ service cloud.firestore {
     match /trips/{tripId}/tracking/{trackingId} {
       allow read: if isAdmin() || (request.auth != null && isTripPassenger(tripId));
       allow create, update, delete: if isAdmin();
+    }
+
+    // Link do grupo de WhatsApp (trips/{tripId}/private/whatsapp): só a
+    // dona grava/apaga, e só convite válido do WhatsApp; leitura só da
+    // dona e de quem tem reserva nessa viagem (mesma lista do rastreio).
+    // Qualquer outro documento em private/ continua negado.
+    match /trips/{tripId}/private/{privateId} {
+      allow read: if privateId == 'whatsapp'
+        && (isAdmin() || (request.auth != null && isTripPassenger(tripId)));
+      allow create, update: if isAdmin() && privateId == 'whatsapp'
+        && request.resource.data.keys().hasOnly(['whatsappGroupUrl'])
+        && request.resource.data.whatsappGroupUrl is string
+        && request.resource.data.whatsappGroupUrl.size() <= 300
+        && request.resource.data.whatsappGroupUrl.matches('^https://(chat[.]whatsapp[.]com|wa[.]me)/.+');
+      allow delete: if isAdmin() && privateId == 'whatsapp';
     }
 
     // Perfil do viajante: cada um só lê e escreve o próprio documento
