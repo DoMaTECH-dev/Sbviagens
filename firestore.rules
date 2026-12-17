@@ -107,7 +107,8 @@ service cloud.firestore {
     // Reserva nova válida: só os campos que o site grava, sempre
     // "pendente" (só a dona marca "Pago" no painel), preço igual ao
     // preço da viagem NO BANCO (não o que o navegador mandou), assento
-    // dentro do ônibus, viagem existente e não cancelada.
+    // dentro do ônibus, viagem existente e não cancelada. O código da
+    // passagem tem 4 dígitos (ex.: 4827).
     function validNewBooking() {
       let d = request.resource.data;
       let trip = get(/databases/$(database)/documents/trips/$(d.tripId)).data;
@@ -143,7 +144,7 @@ service cloud.firestore {
         && isStringUpTo(d.phone, 30)
         && isStringUpTo(d.cpf, 20)
         && d.cpfDigits is string && d.cpfDigits.matches('^[0-9]{11}$')
-        && d.code is string && d.code.size() == 8
+        && d.code is string && d.code.matches('^[0-9]{4}$')
         && d.createdAt == request.time
         && d.traveler is map
         && d.traveler.keys().hasOnly(['name', 'cpf', 'email', 'phone', 'birthDate'])
