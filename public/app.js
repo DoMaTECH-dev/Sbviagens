@@ -1048,21 +1048,87 @@ async function refreshMe() {
     try { const r = await Api.me({ token: s.travelerToken }); meAccount = r.account; } catch { meAccount = null; }
   }
 }
+let headerTab = 0;
+let headerLensFrom = null;
+const HEADER_ICONS = {
+  user: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5z"/></svg>',
+  bag: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M9 7V6a3 3 0 0 1 3-3h0a3 3 0 0 1 3 3v1h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm2 0h2V6a1 1 0 0 0-1-1h0a1 1 0 0 0-1 1z"/></svg>',
+  exit: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
+  enter: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8" r="4" fill="currentColor" stroke="none"/><path d="M2 21c0-4 3.6-6.5 8-6.5 1.8 0 3.4.4 4.7 1.2"/><path d="M18 15v6M15 18h6"/></svg>'
+};
+function positionHeaderLens(animate) {
+  const lens = nav.querySelector(".glass-lens");
+  const on = nav.querySelector(".glass-tab.on");
+  if (!lens || !on) return;
+  const target = { left: on.offsetLeft - 8, width: on.offsetWidth + 16 };
+  if (animate && headerLensFrom) {
+    lens.style.transition = "none";
+    lens.style.left = headerLensFrom.left + "px";
+    lens.style.width = headerLensFrom.width + "px";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      lens.style.transition = "";
+      lens.style.left = target.left + "px";
+      lens.style.width = target.width + "px";
+    }));
+  } else {
+    lens.style.left = target.left + "px";
+    lens.style.width = target.width + "px";
+  }
+  headerLensFrom = target;
+}
 function renderNav() {
   const s = getSession();
   const firstName = meAccount ? (String(meAccount.name || "").trim().split(/\s+/)[0] || "viajante") : "";
+  if (route.name === "mine") headerTab = 1;
+  else if (route.name === "traveler") headerTab = 0;
+  else if (!meAccount && route.name === "auth") headerTab = route.mode === "register" ? 1 : 0;
+  else if (headerTab > 2 || (!meAccount && headerTab > 1)) headerTab = 0;
+  const tab = (i, icon, label, attrs) =>
+    `<button type="button" class="glass-tab ${headerTab === i ? "on" : ""}" data-tab="${i}" aria-label="${label}" title="${label}" ${attrs || ""}><span class="glass-tab-icon">${icon}</span><span class="glass-tab-label">${label}</span></button>`;
   nav.innerHTML = meAccount
-    ? `<button type="button" class="nav-link" data-go="mine">Minhas viagens</button>
-      <span class="small nav-name">Olá, ${esc(firstName)}</span>
-      <button type="button" class="nav-link" id="logoutBtn">Sair</button>`
-    : `<button type="button" class="nav-link ${route.name === "auth" ? "active" : ""}" data-go="auth">Entrar</button>
-      <button type="button" class="btn orange small" id="createAccountBtn" style="margin:0">Criar conta</button>`;
-  nav.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go({ name: b.dataset.go })));
+    ? `<div class="glass-tabs"><span class="glass-lens" aria-hidden="true"></span>
+      ${tab(0, HEADER_ICONS.user, `Olá, ${esc(firstName)}`, 'data-go="traveler"')}
+      ${tab(1, HEADER_ICONS.bag, "Minhas viagens", 'data-go="mine"')}
+      ${tab(2, HEADER_ICONS.exit, "Sair", 'id="logoutBtn"')}
+      </div><div class="glass-panel" id="logoutPanel" hidden><p>Quer sair da conta?</p><div><button type="button" class="btn small" id="logoutStay">Continuar aqui</button><button type="button" class="btn orange small" id="logoutConfirm">Sim, sair</button></div></div>`
+    : `<div class="glass-tabs"><span class="glass-lens" aria-hidden="true"></span>
+      ${tab(0, HEADER_ICONS.enter, "Entrar", 'data-go="auth"')}
+      ${tab(1, HEADER_ICONS.plus, "Criar conta", 'id="createAccountBtn"')}
+      </div>`;
+  positionHeaderLens(true);
+  if (!window.__sbGlassResize) {
+    window.__sbGlassResize = true;
+    window.addEventListener("resize", () => positionHeaderLens(false));
+  }
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const activate = (btn, action) => {
+    const i = Number(btn.dataset.tab);
+    if (i === headerTab && !btn.id) { action(); return; }
+    headerTab = i;
+    nav.querySelectorAll(".glass-tab").forEach((b) => b.classList.toggle("on", b === btn));
+    positionHeaderLens(false);
+    setTimeout(action, reduced ? 0 : 380);
+  };
+  nav.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => activate(b, () => go({ name: b.dataset.go }))));
   const ca = $("#createAccountBtn");
-  if (ca) ca.addEventListener("click", () => go({ name: "auth", mode: "register" }));
+  if (ca) ca.addEventListener("click", () => activate(ca, () => go({ name: "auth", mode: "register" })));
   const lo = $("#logoutBtn");
-  if (lo) lo.addEventListener("click", async () => {
+  if (lo) lo.addEventListener("click", () => activate(lo, () => {
+    const panel = $("#logoutPanel");
+    if (panel) { panel.hidden = false; panel.classList.add("open"); }
+  }));
+  const stay = $("#logoutStay");
+  if (stay) stay.addEventListener("click", () => {
+    const panel = $("#logoutPanel");
+    if (panel) { panel.hidden = true; panel.classList.remove("open"); }
+    headerTab = route.name === "mine" ? 1 : 0;
+    renderNav();
+  });
+  const confirm = $("#logoutConfirm");
+  if (confirm) confirm.addEventListener("click", async () => {
     await Api.logout({ token: s.travelerToken }).catch(() => {});
+    headerTab = 0;
     go({ name: "home" });
   });
 }
