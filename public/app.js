@@ -502,6 +502,18 @@ const Api = {
     const s = getSession(); s.travelerToken = tok; s.travelerId = account.id; setSession(s);
     return { ok: true, token: tok, account: publicAccount(account) };
   },
+  async resetPassword({ email }) {
+    email = String(email || "").trim().toLowerCase();
+    if (!isEmail(email)) throw new Error("Informe o seu e-mail para receber o link de redefinição de senha.");
+    if (FIREBASE) {
+      await fbReady();
+      try {
+        await fbAuth.sendPasswordResetEmail(email);
+      } catch (err) { throw new Error(fbAuthErrorMessage(err)); }
+      return { ok: true };
+    }
+    throw new Error("A recuperação de senha por e-mail só funciona com o Firebase ativo.");
+  },
   async logout({ token: tok }) {
     if (FIREBASE) {
       await fbReady();
@@ -1675,11 +1687,21 @@ function renderAuth(mode, msg) {
       <label for="fPass">Senha</label>
       <input id="fPass" type="password" required minlength="6" autocomplete="${isLogin ? "current-password" : "new-password"}">
       <button type="submit" class="btn">${isLogin ? "Entrar" : "Criar conta e entrar"}</button>
+      ${isLogin ? '<p class="small"><button type="button" class="linklike" id="forgotPass">Esqueci a senha</button></p>' : ""}
       <p class="small">${isLogin
         ? `Ainda não tem conta? <button type="button" class="linklike" id="switchAuth">Criar conta</button>`
         : `Já tem conta? <button type="button" class="linklike" id="switchAuth">Entrar</button>`}</p>
     </form>`;
   $("#switchAuth").addEventListener("click", () => renderAuth(isLogin ? "register" : "login"));
+  if (isLogin) $("#forgotPass").addEventListener("click", async () => {
+    const box = $("#authMsg");
+    const email = $("#fEmail").value;
+    if (!isEmail(email)) { box.innerHTML = alertHtml("Informe o seu e-mail para receber o link de redefinição de senha."); $("#fEmail").focus(); return; }
+    try {
+      await Api.resetPassword({ email });
+      box.innerHTML = alertHtml("Enviamos um link para redefinir a senha para o seu e-mail. Confira a caixa de entrada e o spam.", "ok");
+    } catch (err) { box.innerHTML = alertHtml(err.message); }
+  });
   $("#authForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const box = $("#authMsg");
