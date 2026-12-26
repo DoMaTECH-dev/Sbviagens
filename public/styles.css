@@ -199,9 +199,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .card.clickable:hover { border-color: var(--accent); }
 .card h2, .card h3 { margin-top: 0; }
 .grid { display: flex; flex-direction: column; gap: 20px; }
-/* Lista de viagens: sempre uma coluna — no computador e no celular — um
-   cartão retangular embaixo do outro, com a imagem bem grande. */
-.trip-list { display: flex; flex-direction: column; gap: 22px; }
+/* Lista de viagens: computador 2 cartões lado a lado; celular 1 embaixo
+   do outro. Só o layout da lista muda — cartões/botões iguais. */
+.trip-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
+.trip-list > .card { margin: 0; min-width: 0; }
+@media (min-width: 761px) {
+  .container:has(.trip-list) { max-width: 1180px; }
+}
+@media (max-width: 760px) {
+  .trip-list { grid-template-columns: 1fr; }
+}
 /* Receita: retângulo largo, embaixo de todos os cartões do Resumo, valor bem grande. */
 /* Saída do painel: "Voltar ao site" e "Sair do painel" juntos, lá embaixo,
    lado a lado (empilham no celular estreito) e menores que os botões
