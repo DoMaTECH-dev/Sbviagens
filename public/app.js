@@ -1399,13 +1399,24 @@ async function renderTripDetail(tripId) {
 
 /* ------------------------------ login / cadastro ------------------------------ */
 
-/* Quando o acesso do login passa: fumaça atrás do ônibus, ele arranca
-   para a frente e só então abre a tela seguinte. */
+/* Quando o acesso passa: o painel some, a porta do ônibus fecha, ele
+   sai sem áudio e só então abre o perfil/viagens. Erro de login não
+   chama isto; se o vídeo falhar ou demorar, o tempo limite libera. */
 function busDepart(next) {
   const stage = document.querySelector(".auth-stage");
-  if (!stage) return next();
+  const video = document.querySelector("#authDepartVideo");
+  if (!stage || !video) return next();
+  let done = false;
+  const finish = () => { if (!done) { done = true; next(); } };
   stage.classList.add("departing");
-  setTimeout(next, 900);
+  video.muted = true; video.volume = 0;
+  try { video.currentTime = 1.2; } catch (e) {}
+  video.playbackRate = 1.45;
+  video.addEventListener("ended", finish, { once: true });
+  video.addEventListener("error", finish, { once: true });
+  const playPromise = video.play && video.play();
+  if (playPromise && playPromise.catch) playPromise.catch(finish);
+  setTimeout(finish, 7500);
 }
 
 function renderAuth(mode, msg) {
@@ -1415,6 +1426,7 @@ function renderAuth(mode, msg) {
     <div id="authMsg"></div>
     <div class="auth-stage">
       <video class="auth-bus-video" id="authBusVideo" src="onibus-login.mp4?v=20261226f" autoplay muted playsinline preload="auto" aria-label="Ônibus azul SB Turismo chegando e abrindo a porta"></video>
+      <video class="auth-depart-video" id="authDepartVideo" src="onibus-saida.mp4?v=20261226g" muted playsinline preload="auto" aria-label="Ônibus azul SB Turismo fechando a porta e saindo"></video>
       <form id="authForm" class="auth-panel" aria-label="${isLogin ? "Acesso Administrativo" : "Criar sua conta"}">
         <div class="auth-panel-screen">
           <div class="auth-panel-logo"><b>SB</b> <span>TURISMO</span></div>
