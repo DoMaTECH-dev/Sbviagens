@@ -1414,12 +1414,11 @@ function renderAuth(mode, msg) {
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
     <div class="auth-stage">
-      <video class="auth-bus-video" id="authBusVideo" src="onibus-login.mp4?v=20261226e" autoplay muted playsinline preload="auto" aria-label="Ônibus azul SB Turismo chegando e abrindo a porta"></video>
-      <form id="authForm" class="auth-panel" aria-label="${isLogin ? "Entrar no Acesso Administrativo" : "Criar sua conta"}">
+      <video class="auth-bus-video" id="authBusVideo" src="onibus-login.mp4?v=20261226f" autoplay muted playsinline preload="auto" aria-label="Ônibus azul SB Turismo chegando e abrindo a porta"></video>
+      <form id="authForm" class="auth-panel" aria-label="${isLogin ? "Acesso Administrativo" : "Criar sua conta"}">
         <div class="auth-panel-screen">
-          <div class="auth-panel-bus" aria-hidden="true"><svg viewBox="0 0 64 44" width="54" height="38"><rect x="6" y="6" width="52" height="28" rx="7" fill="none" stroke="#123a6d" stroke-width="4"/><path d="M6 20h52M18 6v14M32 6v14M46 6v14" stroke="#123a6d" stroke-width="3"/><circle cx="18" cy="38" r="5" fill="#123a6d"/><circle cx="46" cy="38" r="5" fill="#123a6d"/><path d="M10 42c14-6 30-6 44 0" fill="none" stroke="#d92323" stroke-width="3" stroke-linecap="round"/></svg></div>
           <div class="auth-panel-logo"><b>SB</b> <span>TURISMO</span></div>
-          ${isLogin ? `<h1 class="auth-panel-title">Entrar no<br>Acesso Administrativo</h1>
+          ${isLogin ? `<h1 class="auth-panel-title">Acesso Administrativo</h1>
           <div class="auth-panel-sub">Minhas Viagens</div>
           <div class="auth-panel-area">Área do Viajante</div>` : `<h1 class="auth-panel-title">Criar sua conta</h1>
           <div class="auth-panel-sub">Minhas Viagens</div>
@@ -1447,6 +1446,7 @@ function renderAuth(mode, msg) {
   /* Painel vem pra frente quando a porta abre; nunca prende o login:
      mostra no tempo do vídeo, no fim, se o vídeo falhar ou por tempo. */
   const authVideo = $("#authBusVideo"), authPanel = $("#authForm");
+  if (authVideo) { authVideo.muted = true; authVideo.volume = 0; }
   const showAuthPanel = () => { if (authPanel) authPanel.classList.add("show"); };
   if (authVideo) {
     authVideo.addEventListener("timeupdate", () => { if (authVideo.currentTime >= 6) showAuthPanel(); });
