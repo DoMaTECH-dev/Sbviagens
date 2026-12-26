@@ -1402,12 +1402,19 @@ async function renderTripDetail(tripId) {
 /* Quando o acesso do login passa: fumaça atrás do ônibus, ele arranca
    para a frente e só então abre a tela seguinte. */
 function busDepart(next) {
-  const bus = document.querySelector(".cartoon-bus");
+  const video = document.querySelector("#busVideo");
   const form = document.querySelector("#authForm");
-  if (!bus) return next();
-  bus.classList.add("departing");
   if (form) form.classList.add("leaving");
-  setTimeout(next, 1250);
+  if (!video) return next();
+  let done = false;
+  const finish = () => { if (!done) { done = true; next(); } };
+  video.dataset.phase = "saida";
+  video.loop = false;
+  video.onended = finish;
+  video.onerror = finish;
+  video.src = "onibus-saida.webm?v=20261226j";
+  video.play().catch(finish);
+  setTimeout(finish, 3600);
 }
 
 function renderAuth(mode, msg) {
@@ -1416,7 +1423,7 @@ function renderAuth(mode, msg) {
     ${isLogin ? "" : '<h1 class="register-title">Criar sua conta</h1>'}
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
-    <div class="cartoon-bus" aria-hidden="true"><img src="onibus-azul-pequeno.png?v=20261226i" alt="Ônibus azul SB Turismo com passageiros"></div>
+    <div class="cartoon-bus" aria-hidden="true"><video id="busVideo" src="onibus-entrada.webm?v=20261226j" poster="onibus-azul-pequeno.png?v=20261226i" autoplay muted playsinline preload="auto"></video></div>
     <form id="authForm" class="card auth-anim">
       ${isLogin ? "" : `
         <label for="fName">Nome completo</label>
@@ -1437,6 +1444,14 @@ function renderAuth(mode, msg) {
         ? `Ainda não tem conta? <button type="button" class="linklike" id="switchAuth">Criar conta</button>`
         : `Já tem conta? <button type="button" class="linklike" id="switchAuth">Entrar</button>`}</p>
     </form>`;
+  const busVideo = $("#busVideo");
+  if (busVideo) busVideo.addEventListener("ended", () => {
+    if (busVideo.dataset.phase === "pausa") return;
+    busVideo.dataset.phase = "pausa";
+    busVideo.src = "onibus-pausa.webm?v=20261226j";
+    busVideo.loop = true;
+    busVideo.play().catch(() => {});
+  });
   $("#switchAuth").addEventListener("click", () => renderAuth(isLogin ? "register" : "login"));
   if (isLogin) $("#forgotPass").addEventListener("click", async () => {
     const box = $("#authMsg");
