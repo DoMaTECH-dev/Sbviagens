@@ -576,9 +576,12 @@ td, th { overflow-wrap: anywhere; }
 .glass-tab.on { color: var(--accent-2); transform: translateY(-6px); }
 .glass-tab.on .glass-tab-label { display: block; }
 .glass-tab:focus-visible { outline: 3px solid rgba(232,89,12,.45); outline-offset: 2px; border-radius: 999px; }
-.glass-panel { position: absolute; top: calc(100% + 24px); right: 10px; z-index: 6; background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.9); border-radius: 18px; box-shadow: 0 16px 36px rgba(15,61,74,.25); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 14px 16px; text-align: center; }
+/* Painel sair sempre frente cards: topbar cria camada própria acima main/footer. */
+.topbar { z-index: 1000; }
+.glass-panel { position: absolute; top: calc(100% + 24px); right: 10px; z-index: 1001; max-width: calc(100vw - 20px); background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.9); border-radius: 18px; box-shadow: 0 16px 36px rgba(15,61,74,.25); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 14px 16px; text-align: center; }
 .glass-panel p { margin: 0 0 8px; font-weight: 700; color: var(--accent); }
 .glass-panel .btn { margin: 4px; }
+.glass-panel > div { display: flex; flex-wrap: wrap; justify-content: center; }
 .glass-panel.open { animation: glassPanelIn .35s cubic-bezier(.34,1.3,.4,1) both; }
 @keyframes glassPanelIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 600px) {
