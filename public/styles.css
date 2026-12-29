@@ -465,8 +465,8 @@ td, th { overflow-wrap: anywhere; }
    rápida: o cartão sobe suave e um ônibus atravessa o topo dele. */
 @keyframes loginIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes busArrive { 0% { transform: translateX(-120vw); } 70% { transform: translateX(0); } 82% { transform: translateX(8px); } 100% { transform: translateX(0); } }
-.cartoon-bus { width: min(430px, 94%); margin: 0 auto 4px; animation: busArrive 1.8s cubic-bezier(.2,.7,.3,1) both; }
-.cartoon-bus svg, .cartoon-bus img, .cartoon-bus video { width: 100%; height: auto; display: block; }
+.cartoon-bus { width: min(430px, 94vw); overflow: visible; margin: 0 auto 4px; animation: busArrive 1.8s cubic-bezier(.2,.7,.3,1) both; }
+.cartoon-bus svg, .cartoon-bus img, .cartoon-bus video { width: 100%; height: auto; display: block; object-fit: contain; }
 .cartoon-bus { animation: none; }
 .auth-anim { position: relative; overflow: hidden; animation: loginIn .5s ease-out 1.4s both; }
 /* Passageiros do ônibus: viram a cabeça de um lado para o outro e dão tchau. */
