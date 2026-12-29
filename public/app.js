@@ -1412,9 +1412,9 @@ function busDepart(next) {
   video.loop = false;
   video.onended = finish;
   video.onerror = finish;
-  video.src = "onibus-saida.webm?v=20261229a";
+  video.src = "onibus-saida.webm?v=20261229c";
   video.play().catch(finish);
-  setTimeout(finish, 3600);
+  setTimeout(finish, 5200);
 }
 
 function renderAuth(mode, msg) {
@@ -1423,7 +1423,7 @@ function renderAuth(mode, msg) {
     ${isLogin ? "" : '<h1 class="register-title">Criar sua conta</h1>'}
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
-    <div class="cartoon-bus" aria-hidden="true"><video id="busVideo" src="onibus-entrada.webm?v=20261229a" poster="onibus-azul-pequeno.png?v=20261229a" autoplay muted playsinline preload="auto"></video></div>
+    <div class="cartoon-bus" aria-hidden="true"><video id="busVideo" src="onibus-entrada.webm?v=20261229c" poster="onibus-azul-pequeno.png?v=20261229c" autoplay muted playsinline preload="auto"></video></div>
     <form id="authForm" class="card auth-anim">
       ${isLogin ? "" : `
         <label for="fName">Nome completo</label>
