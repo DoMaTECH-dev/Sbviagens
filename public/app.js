@@ -1402,19 +1402,26 @@ async function renderTripDetail(tripId) {
 /* Quando o acesso do login passa: fumaça atrás do ônibus, ele arranca
    para a frente e só então abre a tela seguinte. */
 function busDepart(next) {
-  const video = document.querySelector("#busVideo");
+  // Saida ja pre-carregada e pausada atras da entrada: sem trocar src no
+  // clique (era o delay/travada), so toca e faz crossfade curto.
+  const entrada = document.querySelector("#busVideo");
+  const saida = document.querySelector("#busVideoSaida");
   const form = document.querySelector("#authForm");
   if (form) form.classList.add("leaving");
-  if (!video) return next();
+  if (!saida) return next();
   let done = false;
   const finish = () => { if (!done) { done = true; next(); } };
-  video.dataset.phase = "saida";
-  video.loop = false;
-  video.onended = finish;
-  video.onerror = finish;
-  video.src = "onibus-saida.webm?v=20261229c";
-  video.play().catch(finish);
-  setTimeout(finish, 5200);
+  saida.loop = false;
+  saida.onended = finish;
+  saida.onerror = finish;
+  const tocar = () => {
+    saida.classList.add("bus-video-on");
+    if (entrada) entrada.classList.add("bus-video-off");
+    saida.play().catch(finish);
+  };
+  if (saida.readyState >= 3) tocar();
+  else { saida.addEventListener("canplay", tocar, { once: true }); saida.load(); }
+  setTimeout(finish, 5600);
 }
 
 function renderAuth(mode, msg) {
@@ -1423,7 +1430,7 @@ function renderAuth(mode, msg) {
     ${isLogin ? "" : '<h1 class="register-title">Criar sua conta</h1>'}
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
-    <div class="cartoon-bus" aria-hidden="true"><video id="busVideo" src="onibus-entrada.webm?v=20261229c" poster="onibus-azul-pequeno.png?v=20261229c" autoplay muted playsinline preload="auto"></video></div>
+    <div class="cartoon-bus" aria-hidden="true"><video id="busVideo" src="onibus-entrada.webm?v=20261229d" autoplay muted playsinline preload="auto"></video><video id="busVideoSaida" class="bus-video-saida" src="onibus-saida.webm?v=20261229d" muted playsinline preload="auto"></video></div>
     <form id="authForm" class="card auth-anim">
       ${isLogin ? "" : `
         <label for="fName">Nome completo</label>
@@ -1451,10 +1458,7 @@ function renderAuth(mode, msg) {
       if (busVideo.dataset.phase === "saida") return;
       busVideo.dataset.phase = "parado";
       busVideo.loop = false;
-      busVideo.pause();
-      if (Number.isFinite(busVideo.duration) && busVideo.duration > 0.1) {
-        busVideo.currentTime = busVideo.duration - 0.05;
-      }
+      busVideo.pause(); // ultimo frame fica, sem seek (seek travava)
     });
   }
   $("#switchAuth").addEventListener("click", () => renderAuth(isLogin ? "register" : "login"));
