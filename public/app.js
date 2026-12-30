@@ -1430,7 +1430,7 @@ function renderAuth(mode, msg) {
     ${isLogin ? "" : '<h1 class="register-title">Criar sua conta</h1>'}
     ${alertHtml(msg, "info")}
     <div id="authMsg"></div>
-    <div class="cartoon-bus" aria-hidden="true"><video id="busVideo" src="onibus-entrada.webm?v=20261229d" autoplay muted playsinline preload="auto"></video><video id="busVideoSaida" class="bus-video-saida" src="onibus-saida.webm?v=20261229d" muted playsinline preload="auto"></video></div>
+    <div class="cartoon-bus" aria-hidden="true"><video id="busVideo" src="onibus-entrada.webm?v=20261229e" autoplay muted playsinline preload="auto"></video><video id="busVideoSaida" class="bus-video-saida" src="onibus-saida.webm?v=20261229e" muted playsinline preload="auto"></video></div>
     <form id="authForm" class="card auth-anim">
       ${isLogin ? "" : `
         <label for="fName">Nome completo</label>
