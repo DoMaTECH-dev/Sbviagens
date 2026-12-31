@@ -14,7 +14,7 @@ Código-fonte completo e funcional do app **SB Turismo** (empresa Sandra Viagens
 - **Pagamento em modo de teste** (Pix ou cartão simulados — nenhum valor real é cobrado). O modo de teste está escrito em toda a tela de pagamento.
 - **Painel do viajante** — entrada discreta **"Área do viajante"** no rodapé: perfil e reservas, com o andamento do grupo de cada viagem.
 - **Sem administração neste site** — este é só o site do cliente. O painel de administração (Resumo, Viagens, Viajantes, clientes da viagem com Pago/Pendente e WhatsApp) mora num site separado, o **SB Turismo Admin** (`~/workspace/sb-turismo-admin/`), que lê as mesmas coleções do Firestore (`trips`, `travelers`, `bookings`).
-- Rodapé completo: links **"Política de Privacidade | Política de Cookies | Perguntas Frequentes – LGPD"** (cada um abre uma tela no próprio site com o texto resumido), **"Visite a nossa página"** com ícones do Facebook e do Instagram, e **"Copyright 2026 Todos os direitos reservados — Desenvolvido por DoMa TECH"**. Os links das redes sociais são os reais — https://www.facebook.com/sandra.alexandre.1422 e https://www.instagram.com/sandrabelli2026/ — e ficam em `public/index.html`.
+- Rodapé completo: links **"Política de Privacidade | Política de Cookies | Perguntas Frequentes – LGPD"** (cada um abre uma tela no próprio site com o texto resumido), **"Visite a nossa página"** com ícones do Facebook e do Instagram, e **"Copyright 2026 Todos os direitos reservados — Desenvolvido por MaDo-Tech"**. Os links das redes sociais são os reais — https://www.facebook.com/sandra.alexandre.1422 e https://www.instagram.com/sandrabelli2026/ — e ficam em `public/index.html`.
 
 ## Estrutura do projeto
 
@@ -130,4 +130,4 @@ O app vem em **modo de teste**: Pix e cartão são simulados e nenhum valor real
 
 ---
 
-*SB Turismo — viagens únicas de ônibus, em datas específicas, que acontecem quando o grupo fecha. Desenvolvido por DoMa TECH.*
+*SB Turismo — viagens únicas de ônibus, em datas específicas, que acontecem quando o grupo fecha. Desenvolvido por MaDo-Tech.*

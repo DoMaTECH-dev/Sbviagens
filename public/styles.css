@@ -479,7 +479,7 @@ td, th { overflow-wrap: anywhere; }
 @keyframes waveHand { from { transform: rotate(-18deg); } to { transform: rotate(28deg); } }
 @media (prefers-reduced-motion: reduce) { .auth-anim, .cartoon-bus, .passenger, .wave { animation: none; } }
 
-/* "DoMa TECH" verde como o botão do WhatsApp, com link para o WhatsApp. */
+/* "MaDo-Tech" verde como o botão do WhatsApp, com link para o WhatsApp. */
 .wa-link { color: #14632a; text-decoration: none; }
 .wa-link:hover { text-decoration: underline; }
 
