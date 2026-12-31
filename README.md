@@ -131,3 +131,6 @@ O app vem em **modo de teste**: Pix e cartão são simulados e nenhum valor real
 ---
 
 *SB Turismo — viagens únicas de ônibus, em datas específicas, que acontecem quando o grupo fecha. Desenvolvido por MaDo-Tech.*
+
+
+<!-- MaDo-Tech -->
