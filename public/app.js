@@ -1190,120 +1190,223 @@ function tripCard(t) {
   </article>`;
 }
 
+/* Montanha-russa v3 aprovada (2027-01-01): mesmo trilho, carrinhos,
+   física (acelera na descida, freia no topo) e velocidade da prévia,
+   desenhada em canvas dentro do hero. Sem áudio, em loop de 8,5s. */
+function startCoasterV3() {
+  const canvas = app.querySelector("#coasterCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = 1600, H = 300, DUR = 8500;
+  const SKIN = ["#ffcdab","#c6865c","#8c583a","#ffdcc0","#aa6e48","#e6aa82"];
+  const HAIR = ["#2d1e14","#141210","#5a371e","#0f0f0f","#78502d","#3c2819"];
+  const SHIRT = ["#166eb4","#28aa6e","#f0b41e","#dc465a","#7850c8","#14a0aa"];
+  const CARCOL = [["#e12837","#a01223"],["#f5a514","#be6e05"],["#128cbe","#0a5a8c"]];
+  const trackY = (x) => {
+    const t = (x - 90) / 1420;
+    let y = 205;
+    y -= 118 * Math.exp(-(((t - 0.24) / 0.105) ** 2));
+    y -= 72 * Math.exp(-(((t - 0.50) / 0.11) ** 2));
+    y -= 122 * Math.exp(-(((t - 0.76) / 0.10) ** 2));
+    y += 26 * Math.sin(t * Math.PI * 2.2 + 0.4) + 34 * t;
+    return y;
+  };
+  const angle = (x) => Math.atan2(trackY(x + 4) - trackY(x - 4), 8);
+  /* Física igual à prévia: v = sqrt(0.35 + 2.6*(hmax-h)/hmax) */
+  const xs = [], vel = [];
+  for (let x = 150; x <= 1500; x++) xs.push(x);
+  const hmax = Math.max(...xs.map((x) => 260 - trackY(x)));
+  for (const x of xs) vel.push(Math.sqrt(0.35 + 2.6 * (hmax - (260 - trackY(x))) / hmax));
+  const vmax = Math.max(...vel), cum = [0];
+  for (let i = 1; i < xs.length; i++) cum.push(cum[i - 1] + 1 / vel[i]);
+  const total = cum[cum.length - 1];
+  function posAt(t) {
+    const tt = total * t;
+    let lo = 0, hi = cum.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < tt) lo = mid + 1; else hi = mid; }
+    return { x: xs[lo], v: vel[lo] / vmax };
+  }
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(v * f))));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+  function drawStatic() {
+    ctx.clearRect(0, 0, W, H);
+    const baseY = 262;
+    ctx.lineCap = "round";
+    for (let sx = 150; sx < 1480; sx += 118) {
+      const ty = trackY(sx);
+      if (baseY - ty < 26) continue;
+      ctx.strokeStyle = "rgba(70,95,108,.92)"; ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sx - 13, ty + 8); ctx.lineTo(sx - 17, baseY);
+      ctx.moveTo(sx + 13, ty + 8); ctx.lineTo(sx + 17, baseY);
+      ctx.moveTo(sx - 26, baseY); ctx.lineTo(sx + 26, baseY);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(90,115,128,.55)"; ctx.lineWidth = 2;
+      const steps = Math.max(1, Math.floor((baseY - ty) / 42));
+      ctx.beginPath();
+      for (let k = 0; k < steps; k++) {
+        const y1 = ty + 14 + k * 42, y2 = Math.min(baseY, y1 + 42);
+        ctx.moveTo(sx - 14, y1); ctx.lineTo(sx + 14, y2);
+        ctx.moveTo(sx + 14, y1); ctx.lineTo(sx - 14, y2);
+      }
+      ctx.stroke();
+    }
+    for (let x = 96; x < 1506; x += 17) {
+      const a = angle(x), nx = -Math.sin(a), ny = Math.cos(a);
+      ctx.strokeStyle = "#78583c"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x + nx * 9, trackY(x) + ny * 9); ctx.lineTo(x - nx * 3, trackY(x) - ny * 3); ctx.stroke();
+      ctx.strokeStyle = "#a57d55"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x + nx * 9, trackY(x) + ny * 9); ctx.lineTo(x - nx * 3, trackY(x) - ny * 3); ctx.stroke();
+    }
+    for (const [off, col, w] of [[7, "#233742", 5], [0, "#233742", 5], [-1, "#d2e6ee", 2], [6, "rgba(170,200,212,.8)", 1]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+      for (let x = 92; x < 1512; x += 4) {
+        const a = angle(x), px = x - Math.sin(a) * off, py = trackY(x) + Math.cos(a) * off;
+        if (x === 92) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  }
+  function poly(pts, fill, stroke, w) {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); }
+  }
+  function line(x1, y1, x2, y2, col, w) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  function circ(x, y, r, fill, stroke, w) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); }
+  }
+  function rrect(x1, y1, x2, y2, r, fill, stroke, w) {
+    ctx.beginPath(); ctx.roundRect(x1, y1, x2 - x1, y2 - y1, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = w || 1; ctx.stroke(); }
+  }
+  function drawCar(cx, cy, a, idx, t) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+    const [top, bot] = CARCOL[idx % 3], dark = shade(bot, 0.72), light = shade(top, 1.22);
+    poly([[-52, 5], [56, 5], [46, 12], [-42, 12]], "rgba(15,35,45,.31)");
+    rrect(-46, -3, 48, 3, 3, "#262e36");
+    for (const bx of [-32, 32]) {
+      rrect(bx - 15, -2, bx + 15, 6, 3, "#343e48", "#192026", 1);
+      for (const wx of [bx - 9, bx + 9]) {
+        circ(wx, 7, 7.5, "#1c2025", "#0c0f12", 1);
+        circ(wx, 7, 4.6, "#697884");
+        for (const deg of [20, 80, 140]) {
+          const rr = (deg + t * 160) * Math.PI / 180;
+          line(wx - 4 * Math.cos(rr), 7 - 4 * Math.sin(rr), wx + 4 * Math.cos(rr), 7 + 4 * Math.sin(rr), "#c8d6e0", 1.6);
+        }
+        circ(wx, 7, 1.8, "#e1ebf2");
+      }
+      circ(bx, 13, 3.2, "#1c2025");
+    }
+    for (const px of [-30, -2, 26]) {
+      rrect(px - 12, -34, px + 12, -12, 5, shade(bot, 0.85), "rgba(0,0,0,.24)", 1);
+      rrect(px - 8, -40, px + 8, -31, 4, shade(bot, 0.68));
+    }
+    [-30, -2, 26].forEach((px, j) => {
+      const k = (idx * 3 + j) % 6;
+      const bob = Math.sin(t * 8 + idx * 2.1 + j * 1.9) * 1.8, hy = -42 + bob;
+      const w1 = Math.sin(t * 10 + j * 2.2 + idx) * 6, w2 = Math.cos(t * 9 + j * 1.6 + idx) * 6;
+      for (const [sgn, wv] of [[-1, w1], [1, w2]]) {
+        line(px + sgn * 8, -27 + bob, px + sgn * 15, -38 + bob, SHIRT[k], 7);
+        line(px + sgn * 15, -38 + bob, px + sgn * 17 + wv, -52 + bob, SKIN[k], 5);
+        circ(px + sgn * 17 + wv, -52 + bob, 3.8, SKIN[k]);
+      }
+      poly([[px - 10, -13], [px + 10, -13], [px + 8, -30 + bob], [px - 8, -30 + bob]], SHIRT[k]);
+      poly([[px - 8, -30 + bob], [px + 8, -30 + bob], [px + 7, -25 + bob], [px - 7, -25 + bob]], shade(SHIRT[k], 0.8));
+      rrect(px - 3, hy + 6, px + 3, hy + 13, 2, shade(SKIN[k], 0.92));
+      circ(px, hy, 9.5, SKIN[k]);
+      circ(px - 9, hy + 1, 2.6, SKIN[k]); circ(px + 9, hy + 1, 2.6, SKIN[k]);
+      ctx.beginPath(); ctx.ellipse(px, hy - 1, 9.8, 9.0, 0, Math.PI, Math.PI * 2); ctx.closePath();
+      ctx.fillStyle = HAIR[k]; ctx.fill();
+      if (k % 3 === 0) circ(px, hy - 11, 4.2, HAIR[k]);
+      else if (k % 3 === 1) poly([[px - 10, hy - 4], [px + 10, hy - 9], [px + 10, hy - 3], [px - 10, hy + 2]], HAIR[k]);
+      circ(px - 3.4, hy + 1.5, 1.25, "#1c1612"); circ(px + 3.4, hy + 1.5, 1.25, "#1c1612");
+      line(px - 5, hy - 1.6, px - 1.8, hy - 2.2, "#3c2a1e", 1.4);
+      line(px + 1.8, hy - 2.2, px + 5, hy - 1.6, "#3c2a1e", 1.4);
+      ctx.beginPath(); ctx.ellipse(px, hy + 3.4, 3.6, 2.6, 0, 0, Math.PI); ctx.closePath();
+      ctx.fillStyle = "#782d28"; ctx.fill();
+      circ(px - 6.4, hy + 4.6, 2.0, "rgba(245,150,140,.43)");
+      circ(px + 6.4, hy + 4.6, 2.0, "rgba(245,150,140,.43)");
+    });
+    poly([[-54, -20], [-50, -6], [-44, 1], [42, 1], [54, -4], [58, -13], [50, -21], [30, -24], [-38, -24]], top, dark, 2);
+    poly([[-50, -9], [55, -9], [54, -4], [42, 1], [-44, 1], [-50, -6]], bot);
+    poly([[-52, -20], [-38, -24], [30, -24], [50, -21], [52, -18], [-50, -17]], light);
+    line(-46, -12, 50, -12, "rgba(255,255,255,.78)", 2.4);
+    rrect(-40, -8, 34, -1, 3, shade(bot, 1.12), "rgba(255,255,255,.35)", 1);
+    for (const rx of [-36, -14, 8, 30]) circ(rx, -4.5, 1.3, "rgba(255,255,255,.67)");
+    if (idx === 0) {
+      poly([[50, -21], [63, -14], [58, -6], [50, -8]], shade(top, 1.1), dark, 2);
+      circ(60, -13, 4.4, "#ffec96", "#be9632", 1);
+      circ(60, -13, 2.0, "#ffffeb");
+      line(54, -7, 59, -7, "#283038", 2);
+    }
+    if (idx === 2) circ(-52, -13, 3.6, "#ff463c", "#961914", 1);
+    for (const px of [-30, -2, 26]) {
+      line(px - 12, -17, px + 12, -17, "#2d3741", 3.4);
+      line(px - 12, -17, px - 12, -11, "#2d3741", 2.6);
+      line(px + 12, -17, px + 12, -11, "#2d3741", 2.6);
+      circ(px, -17, 2.4, "#96a5b2");
+    }
+    line(-54, -8, -64, -8, "#2d3741", 3.4); circ(-64, -8, 2.8, "#5a6976");
+    line(56, -8, 64, -8, "#2d3741", 3.4); circ(64, -8, 2.8, "#5a6976");
+    ctx.restore();
+  }
+  function drawFrame(t) {
+    drawStatic();
+    const { x, v } = posAt(t);
+    let alpha = 1;
+    if (t < 0.04) alpha = t / 0.04;
+    if (t > 0.96) alpha = (1 - t) / 0.04;
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (v > 0.72) {
+      for (let k = 0; k < 4; k++) {
+        const yy = trackY(x) - 18 - k * 11, ln = 26 + 30 * (v - 0.72) / 0.28;
+        line(x - 70 - ln, yy, x - 70, yy, "rgba(255,255,255,.43)", 3);
+      }
+    }
+    for (let i = 2; i >= 0; i--) {
+      const cx = x - i * 122;
+      if (cx < 70 || cx > 1530) continue;
+      drawCar(cx, trackY(cx) - 6, angle(cx), i, t * 10);
+    }
+    ctx.restore();
+  }
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || W;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * (H / W) * dpr);
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.width / W, 0, 0);
+  }
+  resize();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { drawFrame(0.5); return; }
+  let start = null, raf = 0;
+  function tick(now) {
+    if (!canvas.isConnected) return;
+    if (start === null) start = now;
+    if (!document.hidden) drawFrame(((now - start) % DUR) / DUR);
+    raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+  window.addEventListener("resize", resize, { passive: true });
+}
+
 async function renderHome(msg) {
   const { trips } = await Api.listTrips();
   app.innerHTML = `
     <div class="home-intro">
-    <div class="coaster-mini" aria-hidden="true">
-      <svg viewBox="0 -26 880 88" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Montanha-russa em miniatura">
-        <path id="miniTrack" d="M 5.17647, 40 C 46.5882, 40, 72.4706, 8, 134.588, 8 C 160.471, 8, 181.176, 30, 212.235, 42 C 238.118, 50, 264, 48, 289.882, 40 C 315.765, 33, 336.471, 28, 367.529, 28 C 388.235, 28, 396, 36, 411.529, 36 C 427.059, 36, 434.824, 26, 455.529, 26 C 476.235, 26, 486.588, 36, 512.471, 36 C 548.706, 36, 564.235, 26, 600.471, 26 C 636.706, 26, 652.235, 36, 688.471, 36 C 724.706, 36, 740.235, 16, 776.471, 16 C 807.529, 16, 833.412, 22, 854.118, 30 C 867.059, 36, 872.235, 40, 874.824, 44" fill="none" stroke="#0a2e37" stroke-width="3" stroke-linecap="round"/>
-        <path d="M 5.17647, 43.5 C 46.5882, 43.5, 72.4706, 11.5, 134.588, 11.5 C 160.471, 11.5, 181.176, 33.5, 212.235, 45.5 C 238.118, 53.5, 264, 51.5, 289.882, 43.5 C 315.765, 36.5, 336.471, 31.5, 367.529, 31.5 C 388.235, 31.5, 396, 39.5, 411.529, 39.5 C 427.059, 39.5, 434.824, 29.5, 455.529, 29.5 C 476.235, 29.5, 486.588, 39.5, 512.471, 39.5 C 548.706, 39.5, 564.235, 29.5, 600.471, 29.5 C 636.706, 29.5, 652.235, 39.5, 688.471, 39.5 C 724.706, 39.5, 740.235, 19.5, 776.471, 19.5 C 807.529, 19.5, 833.412, 25.5, 854.118, 33.5 C 867.059, 39.5, 872.235, 43.5, 874.824, 47.5" fill="none" stroke="#0a2e37" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-        <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".8">
-          <line x1="15" y1="37.3995" x2="15" y2="44.3995"/>
-          <line x1="55" y1="24.9622" x2="55" y2="31.9622"/>
-          <line x1="95" y1="10.7456" x2="95" y2="17.7456"/>
-          <line x1="135" y1="6.00186" x2="135" y2="13.0019"/>
-          <line x1="175" y1="20.5359" x2="175" y2="27.5359"/>
-          <line x1="215" y1="40.8167" x2="215" y2="47.8167"/>
-          <line x1="255" y1="44.7864" x2="255" y2="51.7864"/>
-          <line x1="295" y1="36.6261" x2="295" y2="43.6261"/>
-          <line x1="335" y1="28.1027" x2="335" y2="35.1027"/>
-          <line x1="375" y1="26.3711" x2="375" y2="33.3711"/>
-          <line x1="415" y1="33.8301" x2="415" y2="40.8301"/>
-          <line x1="455" y1="24.0022" x2="455" y2="31.0022"/>
-          <line x1="495" y1="32.3281" x2="495" y2="39.3281"/>
-          <line x1="535" y1="32.6182" x2="535" y2="39.6182"/>
-          <line x1="575" y1="25.77" x2="575" y2="32.77"/>
-          <line x1="615" y1="24.5655" x2="615" y2="31.5655"/>
-          <line x1="655" y1="30.9662" x2="655" y2="37.9662"/>
-          <line x1="695" y1="33.7776" x2="695" y2="40.7776"/>
-          <line x1="735" y1="23.0247" x2="735" y2="30.0247"/>
-          <line x1="775" y1="14.0111" x2="775" y2="21.0111"/>
-          <line x1="815" y1="17.2363" x2="815" y2="24.2363"/>
-          <line x1="855" y1="28.4116" x2="855" y2="35.4116"/>
-        </g>
-        <g stroke="#0a2e37" stroke-width="1.5" stroke-linecap="round" opacity=".55">
-          <line x1="45" y1="31.0515" x2="45" y2="40"/>
-          <line x1="125" y1="8.26064" x2="125" y2="40"/>
-          <line x1="365" y1="28.0112" x2="365" y2="40"/>
-          <line x1="445" y1="26.9433" x2="445" y2="40"/>
-          <line x1="525" y1="35.5819" x2="525" y2="40"/>
-          <line x1="605" y1="26.0531" x2="605" y2="40"/>
-          <line x1="685" y1="35.969" x2="685" y2="40"/>
-          <line x1="765" y1="16.6985" x2="765" y2="40"/>
-          <line x1="845" y1="26.7298" x2="845" y2="40"/>
-          <line x1="45" y1="40" x2="125" y2="8.26064"/>
-          <line x1="365" y1="40" x2="445" y2="26.9433"/>
-          <line x1="445" y1="40" x2="525" y2="35.5819"/>
-          <line x1="525" y1="40" x2="605" y2="26.0531"/>
-          <line x1="605" y1="40" x2="685" y2="35.969"/>
-          <line x1="685" y1="40" x2="765" y2="16.6985"/>
-          <line x1="765" y1="40" x2="845" y2="26.7298"/>
-        </g>
-        <line x1="10" y1="40" x2="205" y2="40" stroke="#0a2e37" stroke-width="2" stroke-linecap="round"/>
-        <line x1="290" y1="40" x2="870" y2="40" stroke="#0a2e37" stroke-width="2" stroke-linecap="round"/>
-<g>
-          <animateMotion dur="6s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
-          <g transform="scale(1.8)">
-          <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
-          <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
-          <circle cx="11" cy="-4" r="1.5" fill="#ffd400"/>
-          <circle cx="-6" cy="2" r="2.5" fill="#222"/><circle cx="6" cy="2" r="2.5" fill="#222"/>
-          <line x1="-10" y1="-10" x2="10" y2="-10" stroke="#666" stroke-width="1.5" stroke-linecap="round"/>
-          <rect x="-8" y="-12" width="6" height="7" rx="2" fill="#2b6cb0"/>
-          <rect x="2" y="-12" width="6" height="7" rx="2" fill="#38a169"/>
-          <circle cx="-5" cy="-14" r="3" fill="#ffd9b3"/><circle cx="5" cy="-14" r="3" fill="#ffd9b3"/>
-          <path d="M-8 -14 A3 3 0 0 1 -2 -14 Z" fill="#3a2a1a"/>
-          <path d="M2 -14 A3 3 0 0 1 8 -14 Z" fill="#3a2a1a"/>
-          <g stroke="#222" stroke-width="1.5" stroke-linecap="round">
-            <line x1="-7" y1="-11" x2="-10" y2="-18"/><line x1="-3" y1="-11" x2="0" y2="-18"/>
-            <line x1="3" y1="-11" x2="0" y2="-18"/><line x1="7" y1="-11" x2="10" y2="-18"/>
-          </g>
-          <circle cx="-10" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="0" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="10" cy="-18" r="1.2" fill="#ffd9b3"/>
-          </g>
-        </g>
-<g>
-          <animateMotion dur="6s" begin="-0.22s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
-          <g transform="scale(1.8)">
-          <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
-          <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
-          <circle cx="11" cy="-4" r="1.5" fill="#ffd400"/>
-          <circle cx="-6" cy="2" r="2.5" fill="#222"/><circle cx="6" cy="2" r="2.5" fill="#222"/>
-          <line x1="-10" y1="-10" x2="10" y2="-10" stroke="#666" stroke-width="1.5" stroke-linecap="round"/>
-          <rect x="-8" y="-12" width="6" height="7" rx="2" fill="#2b6cb0"/>
-          <rect x="2" y="-12" width="6" height="7" rx="2" fill="#38a169"/>
-          <circle cx="-5" cy="-14" r="3" fill="#ffd9b3"/><circle cx="5" cy="-14" r="3" fill="#ffd9b3"/>
-          <path d="M-8 -14 A3 3 0 0 1 -2 -14 Z" fill="#3a2a1a"/>
-          <path d="M2 -14 A3 3 0 0 1 8 -14 Z" fill="#3a2a1a"/>
-          <g stroke="#222" stroke-width="1.5" stroke-linecap="round">
-            <line x1="-7" y1="-11" x2="-10" y2="-18"/><line x1="-3" y1="-11" x2="0" y2="-18"/>
-            <line x1="3" y1="-11" x2="0" y2="-18"/><line x1="7" y1="-11" x2="10" y2="-18"/>
-          </g>
-          <circle cx="-10" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="0" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="10" cy="-18" r="1.2" fill="#ffd9b3"/>
-          </g>
-        </g>
-<g>
-          <animateMotion dur="6s" begin="-0.44s" repeatCount="indefinite" rotate="auto"><mpath href="#miniTrack"/></animateMotion>
-          <g transform="scale(1.8)">
-          <rect x="-11" y="-9" width="22" height="9" rx="3" fill="#e11d2e"/>
-          <rect x="-11" y="-6" width="22" height="3" fill="#ffd400"/>
-          <circle cx="11" cy="-4" r="1.5" fill="#ffd400"/>
-          <circle cx="-6" cy="2" r="2.5" fill="#222"/><circle cx="6" cy="2" r="2.5" fill="#222"/>
-          <line x1="-10" y1="-10" x2="10" y2="-10" stroke="#666" stroke-width="1.5" stroke-linecap="round"/>
-          <rect x="-8" y="-12" width="6" height="7" rx="2" fill="#2b6cb0"/>
-          <rect x="2" y="-12" width="6" height="7" rx="2" fill="#38a169"/>
-          <circle cx="-5" cy="-14" r="3" fill="#ffd9b3"/><circle cx="5" cy="-14" r="3" fill="#ffd9b3"/>
-          <path d="M-8 -14 A3 3 0 0 1 -2 -14 Z" fill="#3a2a1a"/>
-          <path d="M2 -14 A3 3 0 0 1 8 -14 Z" fill="#3a2a1a"/>
-          <g stroke="#222" stroke-width="1.5" stroke-linecap="round">
-            <line x1="-7" y1="-11" x2="-10" y2="-18"/><line x1="-3" y1="-11" x2="0" y2="-18"/>
-            <line x1="3" y1="-11" x2="0" y2="-18"/><line x1="7" y1="-11" x2="10" y2="-18"/>
-          </g>
-          <circle cx="-10" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="0" cy="-18" r="1.2" fill="#ffd9b3"/><circle cx="10" cy="-18" r="1.2" fill="#ffd9b3"/>
-          </g>
-        </g>
-      </svg>
-    </div>
+    <div class="coaster-mini" aria-hidden="true"><canvas id="coasterCanvas"></canvas></div>
     <h1>Escolha sua próxima <span class="hl">aventura!</span></h1>
     <p class="lead">Todas as viagens saem de <strong>Santa Cecília (SC)</strong>: são viagens únicas, cada uma com sua data, e a saída acontece quando o grupo fecha o número mínimo de pessoas. Reserve sua vaga, pague por Pix e acompanhe o grupo fechar.</p>
     </div>
@@ -1313,6 +1416,7 @@ async function renderHome(msg) {
       <p>Nenhuma viagem disponível no momento. Volte em breve para ver as próximas viagens.</p></div>`
       : `<div class="trip-list">${trips.map(tripCard).join("")}</div>`}
     `;
+  startCoasterV3();
   app.querySelectorAll("[data-trip]").forEach((el) => el.addEventListener("click", () => go({ name: "trip", tripId: el.dataset.trip })));
   app.querySelectorAll("[data-reserve]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
